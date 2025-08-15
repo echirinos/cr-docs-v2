@@ -1,31 +1,23 @@
 {
-  "swagger": "2.0",
+  "openapi": "3.0.0",
   "info": {
-    "version": "ORGANIZATION",
+    "version": "1.0.0",
     "title": "Court Reserve Organization API",
-    "description": "The Court Reserve API provides comprehensive access to manage your sports facility operations including members, families, reservations, events, and reporting. Built for tennis clubs, racquet clubs, and sports facilities.",
-    "x-swagger-net-version": "8.4.19.001"
+    "description": "The Court Reserve API provides comprehensive access to manage your sports facility operations including members, families, reservations, events, and reporting. Built for tennis clubs, racquet clubs, and sports facilities."
   },
-  "host": "api.courtreserve.com",
-  "schemes": [
-    "https",
-    "http"
-  ],
-  "consumes": [
-    "application/json"
-  ],
-  "produces": [
-    "application/json"
-  ],
-  "securityDefinitions": {
-    "basic": {
-      "type": "basic",
-      "description": "Basic HTTP Authentication using your API credentials"
+  "servers": [
+    {
+      "url": "https://api.courtreserve.com",
+      "description": "Production server"
+    },
+    {
+      "url": "http://api.courtreserve.com",
+      "description": "HTTP server"
     }
-  },
+  ],
   "security": [
     {
-      "basic": []
+      "basicAuth": []
     }
   ],
   "paths": {
@@ -43,15 +35,21 @@
             "in": "query",
             "description": "Optional membership type ID to filter results",
             "required": false,
-            "type": "integer",
-            "format": "int64"
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "Successfully retrieved membership types",
-            "schema": {
-              "$ref": "#/definitions/GenericEnterpriseApiResponseOfListOfMembershipTypeInfoDto"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericEnterpriseApiResponseOfListOfMembershipTypeInfoDto"
+                }
+              }
             }
           },
           "401": {
@@ -71,22 +69,26 @@
         "summary": "Create membership type",
         "description": "Create a new membership type with pricing tiers and configuration options.",
         "operationId": "MembershipType_Create",
-        "parameters": [
-          {
-            "name": "data",
-            "in": "body",
-            "description": "Membership type data",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/MembershipTypeCreateDto"
+        "requestBody": {
+          "description": "Membership type data",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembershipTypeCreateDto"
+              }
             }
           }
-        ],
+        },
         "responses": {
           "200": {
             "description": "Membership type created successfully",
-            "schema": {
-              "$ref": "#/definitions/GenericEnterpriseApiResponseOfMembershipTypeInfoDto"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericEnterpriseApiResponseOfMembershipTypeInfoDto"
+                }
+              }
             }
           },
           "400": {
@@ -99,175 +101,184 @@
       }
     }
   },
-  "definitions": {
-    "GenericEnterpriseApiResponseOfListOfMembershipTypeInfoDto": {
-      "type": "object",
-      "properties": {
-        "ErrorMessage": {
-          "type": "string",
-          "description": "Error message if request failed"
-        },
-        "Data": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/MembershipTypeInfoDto"
+  "components": {
+    "securitySchemes": {
+      "basicAuth": {
+        "type": "http",
+        "scheme": "basic",
+        "description": "Basic HTTP Authentication using your API credentials"
+      }
+    },
+    "schemas": {
+      "GenericEnterpriseApiResponseOfListOfMembershipTypeInfoDto": {
+        "type": "object",
+        "properties": {
+          "ErrorMessage": {
+            "type": "string",
+            "description": "Error message if request failed"
           },
-          "description": "List of membership types"
-        },
-        "IsSuccessStatusCode": {
-          "type": "boolean",
-          "description": "Whether the request was successful"
+          "Data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MembershipTypeInfoDto"
+            },
+            "description": "List of membership types"
+          },
+          "IsSuccessStatusCode": {
+            "type": "boolean",
+            "description": "Whether the request was successful"
+          }
         }
-      }
-    },
-    "MembershipTypeInfoDto": {
-      "type": "object",
-      "required": [
-        "Name"
-      ],
-      "properties": {
-        "Id": {
-          "type": "integer",
-          "format": "int64",
-          "description": "Unique identifier for the membership type"
-        },
-        "Name": {
-          "type": "string",
-          "maxLength": 250,
-          "description": "Name of the membership type"
-        },
-        "Description": {
-          "type": "string",
-          "maxLength": 4000,
-          "description": "Detailed description of the membership type"
-        },
-        "ShortCode": {
-          "type": "string",
-          "maxLength": 4,
-          "description": "Short code identifier"
-        },
-        "IsActive": {
-          "type": "boolean",
-          "description": "Whether the membership type is currently active"
-        },
-        "OrderIndex": {
-          "type": "integer",
-          "format": "int32",
-          "description": "Display order index"
-        },
-        "IsPaymentRequired": {
-          "type": "boolean",
-          "description": "Whether payment is required for this membership type"
-        },
-        "MembershipPurchaseStartDate": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Start date when this membership can be purchased"
-        },
-        "MembershipPurchaseEndDate": {
-          "type": "string",
-          "format": "date-time",
-          "description": "End date when this membership can be purchased"
-        },
-        "IsRestrictByAge": {
-          "type": "boolean",
-          "description": "Whether this membership has age restrictions"
-        },
-        "AllowMinAge": {
-          "type": "integer",
-          "format": "int32",
-          "description": "Minimum allowed age"
-        },
-        "AllowMaxAge": {
-          "type": "integer",
-          "format": "int32",
-          "description": "Maximum allowed age"
-        },
-        "InitiationPrice": {
-          "type": "number",
-          "format": "double",
-          "description": "One-time initiation fee"
-        },
-        "MonthlyMembershipPrice": {
-          "type": "number",
-          "format": "double",
-          "description": "Monthly membership price"
-        },
-        "QuarterMembershipPrice": {
-          "type": "number",
-          "format": "double",
-          "description": "Quarterly membership price"
-        },
-        "AnnualMembershipPrice": {
-          "type": "number",
-          "format": "double",
-          "description": "Annual membership price"
-        },
-        "LifetimeMembershipPrice": {
-          "type": "number",
-          "format": "double",
-          "description": "Lifetime membership price"
+      },
+      "MembershipTypeInfoDto": {
+        "type": "object",
+        "required": [
+          "Name"
+        ],
+        "properties": {
+          "Id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unique identifier for the membership type"
+          },
+          "Name": {
+            "type": "string",
+            "maxLength": 250,
+            "description": "Name of the membership type"
+          },
+          "Description": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Detailed description of the membership type"
+          },
+          "ShortCode": {
+            "type": "string",
+            "maxLength": 4,
+            "description": "Short code identifier"
+          },
+          "IsActive": {
+            "type": "boolean",
+            "description": "Whether the membership type is currently active"
+          },
+          "OrderIndex": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Display order index"
+          },
+          "IsPaymentRequired": {
+            "type": "boolean",
+            "description": "Whether payment is required for this membership type"
+          },
+          "MembershipPurchaseStartDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start date when this membership can be purchased"
+          },
+          "MembershipPurchaseEndDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End date when this membership can be purchased"
+          },
+          "IsRestrictByAge": {
+            "type": "boolean",
+            "description": "Whether this membership has age restrictions"
+          },
+          "AllowMinAge": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Minimum allowed age"
+          },
+          "AllowMaxAge": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Maximum allowed age"
+          },
+          "InitiationPrice": {
+            "type": "number",
+            "format": "double",
+            "description": "One-time initiation fee"
+          },
+          "MonthlyMembershipPrice": {
+            "type": "number",
+            "format": "double",
+            "description": "Monthly membership price"
+          },
+          "QuarterMembershipPrice": {
+            "type": "number",
+            "format": "double",
+            "description": "Quarterly membership price"
+          },
+          "AnnualMembershipPrice": {
+            "type": "number",
+            "format": "double",
+            "description": "Annual membership price"
+          },
+          "LifetimeMembershipPrice": {
+            "type": "number",
+            "format": "double",
+            "description": "Lifetime membership price"
+          }
         }
-      }
-    },
-    "MembershipTypeCreateDto": {
-      "type": "object",
-      "required": [
-        "Name"
-      ],
-      "properties": {
-        "Name": {
-          "type": "string",
-          "maxLength": 250,
-          "description": "Name of the membership type"
-        },
-        "Description": {
-          "type": "string",
-          "maxLength": 4000,
-          "description": "Detailed description"
-        },
-        "ShortCode": {
-          "type": "string",
-          "maxLength": 4,
-          "description": "Short code identifier"
-        },
-        "IsActive": {
-          "type": "boolean",
-          "description": "Whether the membership type is active",
-          "default": true
-        },
-        "OrderIndex": {
-          "type": "integer",
-          "format": "int32",
-          "description": "Display order"
-        },
-        "IsPaymentRequired": {
-          "type": "boolean",
-          "description": "Whether payment is required"
-        },
-        "MonthlyMembershipPrice": {
-          "type": "number",
-          "format": "double",
-          "description": "Monthly price"
-        },
-        "AnnualMembershipPrice": {
-          "type": "number",
-          "format": "double",
-          "description": "Annual price"
+      },
+      "MembershipTypeCreateDto": {
+        "type": "object",
+        "required": [
+          "Name"
+        ],
+        "properties": {
+          "Name": {
+            "type": "string",
+            "maxLength": 250,
+            "description": "Name of the membership type"
+          },
+          "Description": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Detailed description"
+          },
+          "ShortCode": {
+            "type": "string",
+            "maxLength": 4,
+            "description": "Short code identifier"
+          },
+          "IsActive": {
+            "type": "boolean",
+            "description": "Whether the membership type is active",
+            "default": true
+          },
+          "OrderIndex": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Display order"
+          },
+          "IsPaymentRequired": {
+            "type": "boolean",
+            "description": "Whether payment is required"
+          },
+          "MonthlyMembershipPrice": {
+            "type": "number",
+            "format": "double",
+            "description": "Monthly price"
+          },
+          "AnnualMembershipPrice": {
+            "type": "number",
+            "format": "double",
+            "description": "Annual price"
+          }
         }
-      }
-    },
-    "GenericEnterpriseApiResponseOfMembershipTypeInfoDto": {
-      "type": "object",
-      "properties": {
-        "ErrorMessage": {
-          "type": "string"
-        },
-        "Data": {
-          "$ref": "#/definitions/MembershipTypeInfoDto"
-        },
-        "IsSuccessStatusCode": {
-          "type": "boolean"
+      },
+      "GenericEnterpriseApiResponseOfMembershipTypeInfoDto": {
+        "type": "object",
+        "properties": {
+          "ErrorMessage": {
+            "type": "string"
+          },
+          "Data": {
+            "$ref": "#/components/schemas/MembershipTypeInfoDto"
+          },
+          "IsSuccessStatusCode": {
+            "type": "boolean"
+          }
         }
       }
     }

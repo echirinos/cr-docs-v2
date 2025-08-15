@@ -4,7 +4,6 @@
   "description": "Comprehensive API documentation for Court Reserve sports facility management platform",
   "scripts": {
     "dev": "mintlify dev",
-    "build": "mintlify build",
     "preview": "mintlify preview",
     "lint": "mintlify check",
     "install-mintlify": "npm install -g mintlify"
