@@ -1,0 +1,35 @@
+{
+  "name": "court-reserve-api-docs",
+  "version": "1.0.0",
+  "description": "Comprehensive API documentation for Court Reserve sports facility management platform",
+  "scripts": {
+    "dev": "mintlify dev",
+    "build": "mintlify build",
+    "preview": "mintlify preview",
+    "lint": "mintlify check",
+    "install-mintlify": "npm install -g mintlify"
+  },
+  "keywords": [
+    "court-reserve",
+    "api",
+    "documentation",
+    "sports-facility",
+    "tennis-club",
+    "reservations",
+    "member-management"
+  ],
+  "author": "Court Reserve",
+  "license": "UNLICENSED",
+  "private": true,
+  "devDependencies": {
+    "mintlify": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/courtreserve/api-docs"
+  },
+  "homepage": "https://docs.courtreserve.com"
+}

@@ -1,0 +1,607 @@
+---
+title: "Rate Limits"
+description: "Understanding and working with Court Reserve API rate limits"
+---
+
+## Overview
+
+The Court Reserve API implements rate limiting to ensure fair usage and optimal performance for all users. Rate limits help prevent abuse and ensure that the API remains responsive for everyone.
+
+## Current Rate Limits
+
+<Note>
+  Rate limits are applied per organization and are based on your API
+  credentials.
+</Note>
+
+| Time Window    | Limit          | Description                 |
+| -------------- | -------------- | --------------------------- |
+| **Per Minute** | 100 requests   | Short-term burst protection |
+| **Per Hour**   | 1,000 requests | Sustained usage limit       |
+
+### Rate Limit Scope
+
+- Rate limits are applied **per organization** (not per user or IP address)
+- All API endpoints share the same rate limit pool
+- Both successful and failed requests count toward the limit
+
+## Rate Limit Headers
+
+Every API response includes headers that help you monitor your rate limit status:
+
+```http
+X-RateLimit-Limit: 100
+X-RateLimit-Remaining: 85
+X-RateLimit-Reset: 1640995200
+```
+
+| Header                  | Description                                            |
+| ----------------------- | ------------------------------------------------------ |
+| `X-RateLimit-Limit`     | Total number of requests allowed in the current window |
+| `X-RateLimit-Remaining` | Number of requests remaining in the current window     |
+| `X-RateLimit-Reset`     | Unix timestamp when the rate limit window resets       |
+
+### Reading Rate Limit Headers
+
+<CodeGroup>
+
+```javascript JavaScript
+async function makeApiCall(url, options = {}) {
+  const response = await fetch(url, options);
+
+  // Check rate limit headers
+  const limit = parseInt(response.headers.get("X-RateLimit-Limit") || "0");
+  const remaining = parseInt(
+    response.headers.get("X-RateLimit-Remaining") || "0"
+  );
+  const reset = parseInt(response.headers.get("X-RateLimit-Reset") || "0");
+
+  console.log(`Rate limit: ${remaining}/${limit} remaining`);
+  console.log(`Resets at: ${new Date(reset * 1000).toISOString()}`);
+
+  // Warn when approaching limit
+  if (remaining < 10) {
+    console.warn("Approaching rate limit!");
+  }
+
+  return response;
+}
+```
+
+```python Python
+import requests
+from datetime import datetime
+
+def make_api_call(url, **kwargs):
+    response = requests.get(url, **kwargs)
+
+    # Check rate limit headers
+    limit = int(response.headers.get('X-RateLimit-Limit', 0))
+    remaining = int(response.headers.get('X-RateLimit-Remaining', 0))
+    reset_timestamp = int(response.headers.get('X-RateLimit-Reset', 0))
+
+    reset_time = datetime.fromtimestamp(reset_timestamp)
+
+    print(f"Rate limit: {remaining}/{limit} remaining")
+    print(f"Resets at: {reset_time.isoformat()}")
+
+    # Warn when approaching limit
+    if remaining < 10:
+        print("Warning: Approaching rate limit!")
+
+    return response
+```
+
+```php PHP
+<?php
+function makeApiCall($url, $headers = []) {
+    $curl = curl_init();
+    curl_setopt_array($curl, [
+        CURLOPT_URL => $url,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HEADER => true,
+        CURLOPT_HTTPHEADER => $headers,
+    ]);
+
+    $response = curl_exec($curl);
+    $header_size = curl_getinfo($curl, CURLINFO_HEADER_SIZE);
+    $headers = substr($response, 0, $header_size);
+    $body = substr($response, $header_size);
+
+    // Parse rate limit headers
+    preg_match('/X-RateLimit-Limit: (\d+)/', $headers, $limit_match);
+    preg_match('/X-RateLimit-Remaining: (\d+)/', $headers, $remaining_match);
+    preg_match('/X-RateLimit-Reset: (\d+)/', $headers, $reset_match);
+
+    $limit = isset($limit_match[1]) ? intval($limit_match[1]) : 0;
+    $remaining = isset($remaining_match[1]) ? intval($remaining_match[1]) : 0;
+    $reset = isset($reset_match[1]) ? intval($reset_match[1]) : 0;
+
+    echo "Rate limit: {$remaining}/{$limit} remaining\n";
+    echo "Resets at: " . date('c', $reset) . "\n";
+
+    if ($remaining < 10) {
+        echo "Warning: Approaching rate limit!\n";
+    }
+
+    curl_close($curl);
+    return $body;
+}
+?>
+```
+
+</CodeGroup>
+
+## Rate Limit Exceeded Response
+
+When you exceed the rate limit, the API returns a `429 Too Many Requests` status:
+
+```json
+{
+  "ErrorMessage": "Rate limit exceeded. Please wait before making more requests.",
+  "Data": null,
+  "IsSuccessStatusCode": false
+}
+```
+
+## Handling Rate Limits
+
+### 1. Proactive Monitoring
+
+Monitor rate limit headers and adjust your request frequency accordingly:
+
+<CodeGroup>
+
+```javascript JavaScript Rate Limiter
+class RateLimiter {
+  constructor(maxRequests = 90) {
+    // Leave some buffer
+    this.maxRequests = maxRequests;
+    this.remaining = maxRequests;
+    this.resetTime = Date.now();
+  }
+
+  updateFromHeaders(headers) {
+    this.remaining = parseInt(headers.get("X-RateLimit-Remaining") || "0");
+    this.resetTime = parseInt(headers.get("X-RateLimit-Reset") || "0") * 1000;
+  }
+
+  async waitIfNeeded() {
+    if (this.remaining <= 1) {
+      const waitTime = Math.max(this.resetTime - Date.now(), 0);
+      if (waitTime > 0) {
+        console.log(`Rate limit reached. Waiting ${waitTime}ms...`);
+        await new Promise((resolve) => setTimeout(resolve, waitTime));
+      }
+    }
+  }
+
+  async makeRequest(url, options = {}) {
+    await this.waitIfNeeded();
+
+    const response = await fetch(url, options);
+    this.updateFromHeaders(response.headers);
+
+    return response;
+  }
+}
+
+// Usage
+const rateLimiter = new RateLimiter();
+const response = await rateLimiter.makeRequest(
+  "https://api.courtreserve.com/api/v1/member/get"
+);
+```
+
+```python Python Rate Limiter
+import time
+import requests
+from threading import Lock
+
+class RateLimiter:
+    def __init__(self, max_requests=90):  # Leave some buffer
+        self.max_requests = max_requests
+        self.remaining = max_requests
+        self.reset_time = time.time()
+        self.lock = Lock()
+
+    def update_from_headers(self, headers):
+        with self.lock:
+            self.remaining = int(headers.get('X-RateLimit-Remaining', 0))
+            self.reset_time = int(headers.get('X-RateLimit-Reset', time.time()))
+
+    def wait_if_needed(self):
+        with self.lock:
+            if self.remaining <= 1:
+                wait_time = max(self.reset_time - time.time(), 0)
+                if wait_time > 0:
+                    print(f"Rate limit reached. Waiting {wait_time:.1f}s...")
+                    time.sleep(wait_time)
+
+    def make_request(self, url, **kwargs):
+        self.wait_if_needed()
+
+        response = requests.get(url, **kwargs)
+        self.update_from_headers(response.headers)
+
+        return response
+
+# Usage
+rate_limiter = RateLimiter()
+response = rate_limiter.make_request('https://api.courtreserve.com/api/v1/member/get', headers=headers)
+```
+
+</CodeGroup>
+
+### 2. Exponential Backoff
+
+Implement exponential backoff when you receive a 429 response:
+
+<CodeGroup>
+
+```javascript Exponential Backoff
+async function apiCallWithBackoff(url, options = {}, maxRetries = 3) {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await fetch(url, options);
+
+      if (response.status === 429) {
+        if (attempt === maxRetries) {
+          throw new Error("Rate limit exceeded. Max retries reached.");
+        }
+
+        // Get reset time from headers or use exponential backoff
+        const resetHeader = response.headers.get("X-RateLimit-Reset");
+        let waitTime;
+
+        if (resetHeader) {
+          const resetTime = parseInt(resetHeader) * 1000;
+          waitTime = Math.max(resetTime - Date.now(), 0);
+        } else {
+          // Exponential backoff: 1s, 2s, 4s, 8s...
+          waitTime = Math.pow(2, attempt) * 1000;
+        }
+
+        console.log(
+          `Rate limited. Waiting ${waitTime}ms before retry ${
+            attempt + 1
+          }/${maxRetries}`
+        );
+        await new Promise((resolve) => setTimeout(resolve, waitTime));
+        continue;
+      }
+
+      return response;
+    } catch (error) {
+      if (attempt === maxRetries) throw error;
+
+      // Wait before retrying on network errors
+      const waitTime = Math.pow(2, attempt) * 1000;
+      await new Promise((resolve) => setTimeout(resolve, waitTime));
+    }
+  }
+}
+```
+
+```python Exponential Backoff
+import time
+import requests
+
+def api_call_with_backoff(url, max_retries=3, **kwargs):
+    for attempt in range(max_retries + 1):
+        try:
+            response = requests.get(url, **kwargs)
+
+            if response.status_code == 429:
+                if attempt == max_retries:
+                    raise Exception('Rate limit exceeded. Max retries reached.')
+
+                # Get reset time from headers or use exponential backoff
+                reset_header = response.headers.get('X-RateLimit-Reset')
+
+                if reset_header:
+                    reset_time = int(reset_header)
+                    wait_time = max(reset_time - int(time.time()), 0)
+                else:
+                    # Exponential backoff: 1s, 2s, 4s, 8s...
+                    wait_time = 2 ** attempt
+
+                print(f"Rate limited. Waiting {wait_time}s before retry {attempt + 1}/{max_retries}")
+                time.sleep(wait_time)
+                continue
+
+            return response
+
+        except requests.exceptions.RequestException as e:
+            if attempt == max_retries:
+                raise e
+
+            # Wait before retrying on network errors
+            wait_time = 2 ** attempt
+            time.sleep(wait_time)
+
+    raise Exception('Max retries exceeded')
+```
+
+</CodeGroup>
+
+### 3. Request Queuing
+
+Implement a queue system to manage high-volume API usage:
+
+```javascript
+class RequestQueue {
+  constructor(requestsPerMinute = 90) {
+    this.requestsPerMinute = requestsPerMinute;
+    this.queue = [];
+    this.processing = false;
+    this.requestTimes = [];
+  }
+
+  async addRequest(requestFn) {
+    return new Promise((resolve, reject) => {
+      this.queue.push({ requestFn, resolve, reject });
+      this.processQueue();
+    });
+  }
+
+  async processQueue() {
+    if (this.processing || this.queue.length === 0) return;
+
+    this.processing = true;
+
+    while (this.queue.length > 0) {
+      // Clean old request times (older than 1 minute)
+      const oneMinuteAgo = Date.now() - 60000;
+      this.requestTimes = this.requestTimes.filter(
+        (time) => time > oneMinuteAgo
+      );
+
+      // Check if we can make another request
+      if (this.requestTimes.length >= this.requestsPerMinute) {
+        const oldestRequest = Math.min(...this.requestTimes);
+        const waitTime = 60000 - (Date.now() - oldestRequest);
+        await new Promise((resolve) => setTimeout(resolve, waitTime));
+        continue;
+      }
+
+      const { requestFn, resolve, reject } = this.queue.shift();
+
+      try {
+        this.requestTimes.push(Date.now());
+        const result = await requestFn();
+        resolve(result);
+      } catch (error) {
+        reject(error);
+      }
+    }
+
+    this.processing = false;
+  }
+}
+
+// Usage
+const requestQueue = new RequestQueue();
+
+async function queuedApiCall(url, options) {
+  return requestQueue.addRequest(() => fetch(url, options));
+}
+
+// All requests will be automatically queued and throttled
+const promises = [];
+for (let i = 0; i < 200; i++) {
+  promises.push(
+    queuedApiCall("https://api.courtreserve.com/api/v1/member/get")
+  );
+}
+
+const results = await Promise.all(promises);
+```
+
+## Best Practices
+
+### 1. Batch Operations
+
+When possible, use batch operations or pagination to reduce the number of API calls:
+
+```javascript
+// Efficient: Get multiple members with pagination
+async function getAllMembers() {
+  const allMembers = [];
+  let pageNumber = 1;
+  let hasMorePages = true;
+
+  while (hasMorePages) {
+    const response = await fetch(
+      `https://api.courtreserve.com/api/v1/member/get?pageSize=100&pageNumber=${pageNumber}`,
+      { headers }
+    );
+
+    const data = await response.json();
+    allMembers.push(...data.Data.Members);
+
+    hasMorePages = pageNumber < data.Data.TotalPages;
+    pageNumber++;
+
+    // Small delay between pages to be respectful
+    if (hasMorePages) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+
+  return allMembers;
+}
+
+// Inefficient: Multiple individual requests
+// for (const memberId of memberIds) {
+//   await fetch(`https://api.courtreserve.com/api/v1/member/get?organizationMemberId=${memberId}`);
+// }
+```
+
+### 2. Caching
+
+Implement caching to reduce redundant API calls:
+
+```javascript
+class CachedApiClient {
+  constructor() {
+    this.cache = new Map();
+    this.cacheTimeout = 5 * 60 * 1000; // 5 minutes
+  }
+
+  async getCachedData(key, fetchFunction) {
+    const cached = this.cache.get(key);
+
+    if (cached && Date.now() - cached.timestamp < this.cacheTimeout) {
+      console.log(`Cache hit for ${key}`);
+      return cached.data;
+    }
+
+    console.log(`Cache miss for ${key}, fetching...`);
+    const data = await fetchFunction();
+
+    this.cache.set(key, {
+      data,
+      timestamp: Date.now(),
+    });
+
+    return data;
+  }
+
+  async getMembershipTypes() {
+    return this.getCachedData("membership_types", async () => {
+      const response = await fetch(
+        "https://api.courtreserve.com/api/v1/membershiptype/get",
+        { headers }
+      );
+      const data = await response.json();
+      return data.Data;
+    });
+  }
+}
+```
+
+### 3. Strategic Request Timing
+
+Spread out non-urgent requests to avoid hitting rate limits:
+
+```javascript
+async function bulkUpdateMembers(updates) {
+  const results = [];
+  const batchSize = 10;
+
+  for (let i = 0; i < updates.length; i += batchSize) {
+    const batch = updates.slice(i, i + batchSize);
+
+    // Process batch with small delays
+    const batchPromises = batch.map(
+      (update, index) =>
+        new Promise((resolve) => {
+          setTimeout(async () => {
+            try {
+              const result = await updateMember(update);
+              resolve({ success: true, data: result });
+            } catch (error) {
+              resolve({ success: false, error: error.message });
+            }
+          }, index * 100); // 100ms delay between requests in batch
+        })
+    );
+
+    const batchResults = await Promise.all(batchPromises);
+    results.push(...batchResults);
+
+    // Longer delay between batches
+    if (i + batchSize < updates.length) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+  }
+
+  return results;
+}
+```
+
+## Monitoring and Alerting
+
+### Rate Limit Monitoring
+
+```javascript
+class RateLimitMonitor {
+  constructor() {
+    this.stats = {
+      totalRequests: 0,
+      rateLimitHits: 0,
+      averageRemaining: 0,
+    };
+  }
+
+  recordRequest(headers) {
+    this.stats.totalRequests++;
+
+    const remaining = parseInt(headers.get("X-RateLimit-Remaining") || "0");
+    this.stats.averageRemaining =
+      (this.stats.averageRemaining * (this.stats.totalRequests - 1) +
+        remaining) /
+      this.stats.totalRequests;
+
+    if (remaining <= 5) {
+      this.stats.rateLimitHits++;
+      console.warn(`Low rate limit remaining: ${remaining}`);
+    }
+
+    // Alert if hitting rate limits frequently
+    const hitRate = this.stats.rateLimitHits / this.stats.totalRequests;
+    if (hitRate > 0.1) {
+      // More than 10% of requests are near limit
+      console.error("High rate limit pressure detected!");
+      this.sendAlert();
+    }
+  }
+
+  sendAlert() {
+    // Send alert to monitoring system
+    console.error("Rate limit alert sent to monitoring system");
+  }
+
+  getStats() {
+    return {
+      ...this.stats,
+      hitRate: this.stats.rateLimitHits / this.stats.totalRequests,
+    };
+  }
+}
+```
+
+## Rate Limit Optimization Tips
+
+<CardGroup cols={2}>
+  <Card title="Use Pagination Wisely" icon="list">
+    Request larger page sizes (up to 100) to reduce the number of API calls needed to fetch all data.
+  </Card>
+
+{" "}
+<Card title="Cache Frequently Used Data" icon="database">
+  Cache membership types, court lists, and other relatively static data to avoid
+  repeated requests.
+</Card>
+
+{" "}
+<Card title="Batch Non-Urgent Operations" icon="clock">
+  Group non-time-sensitive operations and execute them during off-peak hours.
+</Card>
+
+  <Card title="Use Webhooks When Available" icon="webhook">
+    Use webhooks (when available) instead of polling for real-time updates.
+  </Card>
+</CardGroup>
+
+## Contact for Higher Limits
+
+If your application requires higher rate limits:
+
+1. **Document your use case**: Explain why you need higher limits
+2. **Show current usage patterns**: Provide statistics on your API usage
+3. **Describe optimization efforts**: Show what you've done to minimize requests
+4. **Contact support**: Reach out to [api-support@courtreserve.com](mailto:api-support@courtreserve.com)
+
+By following these patterns and best practices, you can build applications that work efficiently within the Court Reserve API rate limits while providing a great user experience.

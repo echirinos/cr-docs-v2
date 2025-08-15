@@ -1,0 +1,236 @@
+---
+title: "Get Families"
+api: "GET https://api.courtreserve.com/api/v1/family/get"
+description: "Retrieve a list of families in your organization"
+---
+
+This endpoint returns family information including family names, IDs, and family numbers.
+
+## Query Parameters
+
+<ParamField query="organizationMemberFamilyId" type="integer" optional>
+  Filter by specific family ID. If provided, only the specified family will be
+  returned.
+</ParamField>
+
+## Response
+
+<ResponseField name="ErrorMessage" type="string">
+  Error message if the request failed, null on success
+</ResponseField>
+
+<ResponseField name="Data" type="array">
+  Array of family objects
+
+  <Expandable title="Family Object">
+    <ResponseField name="FamilyName" type="string">
+      Name of the family
+    </ResponseField>
+
+    <ResponseField name="OrganizationMemberFamilyId" type="integer">
+      Unique identifier for the family
+    </ResponseField>
+
+    <ResponseField name="FamilyNumber" type="string">
+      Family number assigned by the organization
+    </ResponseField>
+
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="IsSuccessStatusCode" type="boolean">
+  Whether the API request was successful
+</ResponseField>
+
+## Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET "https://api.courtreserve.com/api/v1/family/get" \
+  -H "Authorization: Basic {credentials}"
+```
+
+```javascript JavaScript
+// Get all families
+const response = await fetch("https://api.courtreserve.com/api/v1/family/get", {
+  method: "GET",
+  headers: {
+    Authorization: `Basic ${credentials}`,
+  },
+});
+
+const data = await response.json();
+
+if (data.IsSuccessStatusCode) {
+  console.log("Families:", data.Data);
+} else {
+  console.error("Error:", data.ErrorMessage);
+}
+
+// Get specific family
+const familyId = 456;
+const specificResponse = await fetch(
+  `https://api.courtreserve.com/api/v1/family/get?organizationMemberFamilyId=${familyId}`,
+  {
+    method: "GET",
+    headers: {
+      Authorization: `Basic ${credentials}`,
+    },
+  }
+);
+```
+
+```python Python
+# Get all families
+response = requests.get(
+    'https://api.courtreserve.com/api/v1/family/get',
+    headers={
+        'Authorization': f'Basic {credentials}'
+    }
+)
+
+data = response.json()
+
+if data['IsSuccessStatusCode']:
+    print("Families:", data['Data'])
+else:
+    print("Error:", data['ErrorMessage'])
+
+# Get specific family
+family_id = 456
+specific_response = requests.get(
+    f'https://api.courtreserve.com/api/v1/family/get?organizationMemberFamilyId={family_id}',
+    headers={
+        'Authorization': f'Basic {credentials}'
+    }
+)
+```
+
+</CodeGroup>
+
+### Response Example
+
+```json
+{
+  "ErrorMessage": null,
+  "Data": [
+    {
+      "FamilyName": "Smith Family",
+      "OrganizationMemberFamilyId": 456,
+      "FamilyNumber": "FAM001"
+    },
+    {
+      "FamilyName": "Johnson Family",
+      "OrganizationMemberFamilyId": 457,
+      "FamilyNumber": "FAM002"
+    },
+    {
+      "FamilyName": "Williams Family",
+      "OrganizationMemberFamilyId": 458,
+      "FamilyNumber": "FAM003"
+    }
+  ],
+  "IsSuccessStatusCode": true
+}
+```
+
+## Use Cases
+
+### Family Management Dashboard
+
+```javascript
+async function loadFamilyDashboard() {
+  const response = await fetch(
+    "https://api.courtreserve.com/api/v1/family/get",
+    {
+      headers: { Authorization: `Basic ${credentials}` },
+    }
+  );
+
+  const data = await response.json();
+
+  if (data.IsSuccessStatusCode) {
+    const families = data.Data;
+
+    // Sort families by name
+    families.sort((a, b) => a.FamilyName.localeCompare(b.FamilyName));
+
+    // Display family statistics
+    console.log(`Total families: ${families.length}`);
+
+    return families.map((family) => ({
+      id: family.OrganizationMemberFamilyId,
+      name: family.FamilyName,
+      number: family.FamilyNumber,
+    }));
+  }
+
+  throw new Error(data.ErrorMessage);
+}
+```
+
+### Search Families by Name
+
+```javascript
+async function searchFamilies(searchTerm) {
+  const response = await fetch(
+    "https://api.courtreserve.com/api/v1/family/get",
+    {
+      headers: { Authorization: `Basic ${credentials}` },
+    }
+  );
+
+  const data = await response.json();
+
+  if (data.IsSuccessStatusCode) {
+    return data.Data.filter((family) =>
+      family.FamilyName.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }
+
+  throw new Error(data.ErrorMessage);
+}
+```
+
+### Get Family Details with Members
+
+```javascript
+async function getFamilyWithMembers(familyId) {
+  // Get family information
+  const familyResponse = await fetch(
+    `https://api.courtreserve.com/api/v1/family/get?organizationMemberFamilyId=${familyId}`,
+    {
+      headers: { Authorization: `Basic ${credentials}` },
+    }
+  );
+
+  // Get family members
+  const membersResponse = await fetch(
+    `https://api.courtreserve.com/api/v1/member/get?organizationMemberFamilyId=${familyId}`,
+    {
+      headers: { Authorization: `Basic ${credentials}` },
+    }
+  );
+
+  const familyData = await familyResponse.json();
+  const membersData = await membersResponse.json();
+
+  if (familyData.IsSuccessStatusCode && membersData.IsSuccessStatusCode) {
+    return {
+      family: familyData.Data[0],
+      members: membersData.Data.Members,
+      totalMembers: membersData.Data.Members.length,
+    };
+  }
+
+  throw new Error("Failed to load family details");
+}
+```
+
+## Related Endpoints
+
+- [Create Family](/api-reference/families/create-family) - Create a new family
+- [Update Family](/api-reference/families/update-family) - Modify family information
+- [Delete Family](/api-reference/families/delete-family) - Remove a family
+- [Get Members](/api-reference/members/get-members) - Get family members

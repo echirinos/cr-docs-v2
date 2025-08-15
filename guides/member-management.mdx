@@ -1,0 +1,881 @@
+---
+title: "Member Management Guide"
+description: "Complete guide to managing members and families using the Court Reserve API"
+---
+
+## Overview
+
+Member management is at the core of the Court Reserve API. This guide walks you through common workflows for managing members, families, and their relationships within your organization.
+
+## Understanding the Member Hierarchy
+
+Court Reserve organizes members using a family-based structure:
+
+<img
+  className="block dark:hidden"
+  src="/images/member-hierarchy-light.svg"
+  alt="Member Hierarchy Light"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/member-hierarchy-dark.svg"
+  alt="Member Hierarchy Dark"
+/>
+
+### Key Concepts
+
+- **Organization**: Your facility (tennis club, sports center, etc.)
+- **Family**: A group of related members who may share billing and privileges
+- **Member**: Individual person within a family
+- **Membership Type**: Defines pricing, privileges, and restrictions
+- **Family Role**: Member's role within the family (Primary, Spouse, Child, Other Adult)
+
+## Common Workflows
+
+### 1. Create a New Member with Family
+
+When adding a completely new member, you typically create both the member and their family:
+
+<CodeGroup>
+
+```javascript Create New Member + Family
+async function createNewMemberWithFamily(memberData) {
+  const newMember = {
+    // Member details
+    FirstName: memberData.firstName,
+    LastName: memberData.lastName,
+    Email: memberData.email,
+    PhoneNumber: memberData.phone,
+    DateOfBirth: memberData.dateOfBirth, // ISO format: "1980-05-15T00:00:00"
+    Gender: memberData.gender, // "Male", "Female", etc.
+
+    // Address information
+    Address: memberData.address,
+    City: memberData.city,
+    State: memberData.state,
+    ZipCode: memberData.zipCode,
+
+    // Family setup
+    CreateNewFamily: true,
+    FamilyName: `${memberData.lastName} Family`,
+    FamilyRole: "Primary", // This member will be the primary family member
+
+    // Membership assignment
+    MemberMembershipTypeId: memberData.membershipTypeId, // Individual membership
+    // OR
+    FamilyMembershipTypeId: memberData.familyMembershipTypeId, // Family membership
+
+    // Optional settings
+    SendWelcomeEmail: true,
+    CustomFields: memberData.customFields || [],
+  };
+
+  try {
+    const response = await fetch(
+      "https://api.courtreserve.com/api/v1/member/create",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${credentials}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(newMember),
+      }
+    );
+
+    const result = await response.json();
+
+    if (result.IsSuccessStatusCode) {
+      return {
+        memberId: result.Data.OrganizationMemberId,
+        familyId: result.Data.OrganizationMemberFamilyId,
+        success: true,
+      };
+    } else {
+      throw new Error(result.ErrorMessage);
+    }
+  } catch (error) {
+    console.error("Failed to create member:", error);
+    return { success: false, error: error.message };
+  }
+}
+
+// Usage
+const newMemberResult = await createNewMemberWithFamily({
+  firstName: "John",
+  lastName: "Doe",
+  email: "john.doe@example.com",
+  phone: "(555) 123-4567",
+  dateOfBirth: "1980-05-15T00:00:00",
+  gender: "Male",
+  address: "123 Main St",
+  city: "Anytown",
+  state: "CA",
+  zipCode: "12345",
+  membershipTypeId: 1,
+  customFields: [
+    { UserDefinedFieldId: 1, Value: "Tennis" }, // Sport preference
+    { UserDefinedFieldId: 2, Value: "Beginner" }, // Skill level
+  ],
+});
+```
+
+```python Create New Member + Family
+import requests
+import json
+
+def create_new_member_with_family(member_data, credentials):
+    """Create a new member and family"""
+
+    new_member = {
+        # Member details
+        "FirstName": member_data["first_name"],
+        "LastName": member_data["last_name"],
+        "Email": member_data["email"],
+        "PhoneNumber": member_data["phone"],
+        "DateOfBirth": member_data["date_of_birth"],
+        "Gender": member_data["gender"],
+
+        # Address
+        "Address": member_data["address"],
+        "City": member_data["city"],
+        "State": member_data["state"],
+        "ZipCode": member_data["zip_code"],
+
+        # Family setup
+        "CreateNewFamily": True,
+        "FamilyName": f"{member_data['last_name']} Family",
+        "FamilyRole": "Primary",
+
+        # Membership
+        "MemberMembershipTypeId": member_data.get("membership_type_id"),
+
+        # Optional
+        "SendWelcomeEmail": True,
+        "CustomFields": member_data.get("custom_fields", [])
+    }
+
+    headers = {
+        'Authorization': f'Basic {credentials}',
+        'Content-Type': 'application/json'
+    }
+
+    try:
+        response = requests.post(
+            'https://api.courtreserve.com/api/v1/member/create',
+            headers=headers,
+            json=new_member
+        )
+
+        result = response.json()
+
+        if result['IsSuccessStatusCode']:
+            return {
+                'member_id': result['Data']['OrganizationMemberId'],
+                'family_id': result['Data']['OrganizationMemberFamilyId'],
+                'success': True
+            }
+        else:
+            raise Exception(result['ErrorMessage'])
+
+    except Exception as e:
+        print(f"Failed to create member: {e}")
+        return {'success': False, 'error': str(e)}
+
+# Usage
+member_result = create_new_member_with_family({
+    "first_name": "John",
+    "last_name": "Doe",
+    "email": "john.doe@example.com",
+    "phone": "(555) 123-4567",
+    "date_of_birth": "1980-05-15T00:00:00",
+    "gender": "Male",
+    "address": "123 Main St",
+    "city": "Anytown",
+    "state": "CA",
+    "zip_code": "12345",
+    "membership_type_id": 1
+}, credentials)
+```
+
+</CodeGroup>
+
+### 2. Add Family Members
+
+After creating the primary member, add additional family members:
+
+<CodeGroup>
+
+```javascript Add Family Member
+async function addFamilyMember(familyId, memberData, role = "Spouse") {
+  const familyMember = {
+    OrganizationMemberFamilyId: familyId,
+    CreateNewFamily: false, // Adding to existing family
+
+    // Member details
+    FirstName: memberData.firstName,
+    LastName: memberData.lastName,
+    Email: memberData.email,
+    PhoneNumber: memberData.phone,
+    DateOfBirth: memberData.dateOfBirth,
+    Gender: memberData.gender,
+    FamilyRole: role, // "Spouse", "Child", "OtherAdult"
+
+    // For children, you might want to enable booking privileges
+    AllowChildToLoginAndUseBookingPrivileges:
+      role === "Child" ? memberData.allowChildBooking : false,
+
+    // Individual membership if needed
+    MemberMembershipTypeId: memberData.membershipTypeId,
+
+    SendWelcomeEmail: memberData.sendWelcomeEmail || false,
+  };
+
+  const response = await fetch(
+    "https://api.courtreserve.com/api/v1/member/create",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${credentials}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(familyMember),
+    }
+  );
+
+  const result = await response.json();
+
+  if (result.IsSuccessStatusCode) {
+    return {
+      memberId: result.Data.OrganizationMemberId,
+      familyId: result.Data.OrganizationMemberFamilyId,
+      success: true,
+    };
+  } else {
+    throw new Error(result.ErrorMessage);
+  }
+}
+
+// Add spouse
+const spouse = await addFamilyMember(
+  familyId,
+  {
+    firstName: "Jane",
+    lastName: "Doe",
+    email: "jane.doe@example.com",
+    phone: "(555) 123-4568",
+    dateOfBirth: "1982-03-20T00:00:00",
+    gender: "Female",
+  },
+  "Spouse"
+);
+
+// Add child
+const child = await addFamilyMember(
+  familyId,
+  {
+    firstName: "Tommy",
+    lastName: "Doe",
+    email: "tommy.doe@example.com",
+    dateOfBirth: "2010-08-15T00:00:00",
+    gender: "Male",
+    allowChildBooking: true, // Allow child to make reservations
+    membershipTypeId: 2, // Junior membership
+  },
+  "Child"
+);
+```
+
+```python Add Family Member
+def add_family_member(family_id, member_data, role="Spouse", credentials=None):
+    """Add a member to an existing family"""
+
+    family_member = {
+        "OrganizationMemberFamilyId": family_id,
+        "CreateNewFamily": False,
+
+        # Member details
+        "FirstName": member_data["first_name"],
+        "LastName": member_data["last_name"],
+        "Email": member_data["email"],
+        "PhoneNumber": member_data.get("phone"),
+        "DateOfBirth": member_data["date_of_birth"],
+        "Gender": member_data["gender"],
+        "FamilyRole": role,
+
+        # Child permissions
+        "AllowChildToLoginAndUseBookingPrivileges":
+            role == "Child" and member_data.get("allow_child_booking", False),
+
+        # Membership
+        "MemberMembershipTypeId": member_data.get("membership_type_id"),
+
+        "SendWelcomeEmail": member_data.get("send_welcome_email", False)
+    }
+
+    headers = {
+        'Authorization': f'Basic {credentials}',
+        'Content-Type': 'application/json'
+    }
+
+    response = requests.post(
+        'https://api.courtreserve.com/api/v1/member/create',
+        headers=headers,
+        json=family_member
+    )
+
+    result = response.json()
+
+    if result['IsSuccessStatusCode']:
+        return {
+            'member_id': result['Data']['OrganizationMemberId'],
+            'family_id': result['Data']['OrganizationMemberFamilyId'],
+            'success': True
+        }
+    else:
+        raise Exception(result['ErrorMessage'])
+
+# Add family members
+spouse = add_family_member(family_id, {
+    "first_name": "Jane",
+    "last_name": "Doe",
+    "email": "jane.doe@example.com",
+    "phone": "(555) 123-4568",
+    "date_of_birth": "1982-03-20T00:00:00",
+    "gender": "Female"
+}, "Spouse", credentials)
+
+child = add_family_member(family_id, {
+    "first_name": "Tommy",
+    "last_name": "Doe",
+    "email": "tommy.doe@example.com",
+    "date_of_birth": "2010-08-15T00:00:00",
+    "gender": "Male",
+    "allow_child_booking": True,
+    "membership_type_id": 2
+}, "Child", credentials)
+```
+
+</CodeGroup>
+
+### 3. Retrieve and Manage Family Information
+
+Get complete family information and manage relationships:
+
+<CodeGroup>
+
+```javascript Family Management
+class FamilyManager {
+  constructor(credentials) {
+    this.credentials = credentials;
+  }
+
+  async getFamilyDetails(familyId) {
+    const response = await fetch(
+      `https://api.courtreserve.com/api/v1/member/get?organizationMemberFamilyId=${familyId}`,
+      {
+        headers: {
+          Authorization: `Basic ${this.credentials}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    const data = await response.json();
+
+    if (data.IsSuccessStatusCode) {
+      const members = data.Data.Members;
+
+      return {
+        familyId: familyId,
+        totalMembers: members.length,
+        primary: members.find((m) => m.FamilyRole === "Primary"),
+        spouse: members.find((m) => m.FamilyRole === "Spouse"),
+        children: members.filter((m) => m.FamilyRole === "Child"),
+        otherAdults: members.filter((m) => m.FamilyRole === "OtherAdult"),
+        allMembers: members,
+      };
+    }
+
+    throw new Error(data.ErrorMessage);
+  }
+
+  async updateMemberInformation(memberId, updates) {
+    const updateData = {
+      OrganizationMemberId: memberId,
+      ...updates,
+    };
+
+    const response = await fetch(
+      "https://api.courtreserve.com/api/v1/member/update",
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Basic ${this.credentials}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(updateData),
+      }
+    );
+
+    const result = await response.json();
+
+    if (!result.IsSuccessStatusCode) {
+      throw new Error(result.ErrorMessage);
+    }
+
+    return result.Data;
+  }
+
+  async moveMemberToNewFamily(
+    memberId,
+    currentFamilyId,
+    newFamilyId,
+    newRole = "Primary"
+  ) {
+    const moveData = {
+      OrganizationMemberId: memberId,
+      FromOrganizationFamilyMemberId: currentFamilyId,
+      ToOrganizationFamilyMemberId: newFamilyId,
+      FamilyRole: newRole,
+    };
+
+    const response = await fetch(
+      "https://api.courtreserve.com/api/v1/member/changememberfamily",
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Basic ${this.credentials}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(moveData),
+      }
+    );
+
+    const result = await response.json();
+
+    if (!result.IsSuccessStatusCode) {
+      throw new Error(result.ErrorMessage);
+    }
+
+    return result.Data;
+  }
+
+  async detachMemberFromFamily(memberId, familyId) {
+    const detachData = {
+      OrganizationMemberId: memberId,
+      OrganizationFamilyMemberId: familyId,
+    };
+
+    const response = await fetch(
+      "https://api.courtreserve.com/api/v1/member/detachfromfamily",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${this.credentials}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(detachData),
+      }
+    );
+
+    const result = await response.json();
+
+    if (!result.IsSuccessStatusCode) {
+      throw new Error(result.ErrorMessage);
+    }
+
+    return result.Data;
+  }
+}
+
+// Usage
+const familyManager = new FamilyManager(credentials);
+
+// Get family information
+const family = await familyManager.getFamilyDetails(456);
+console.log(`Family has ${family.totalMembers} members`);
+console.log(
+  `Primary member: ${family.primary.FirstName} ${family.primary.LastName}`
+);
+
+// Update member information
+await familyManager.updateMemberInformation(123, {
+  Email: "newemail@example.com",
+  PhoneNumber: "(555) 999-8888",
+});
+
+// Move member to different family
+await familyManager.moveMemberToNewFamily(123, 456, 789, "Spouse");
+```
+
+</CodeGroup>
+
+### 4. Membership Assignment and Management
+
+Manage membership types for individuals and families:
+
+<CodeGroup>
+
+```javascript Membership Management
+class MembershipManager {
+  constructor(credentials) {
+    this.credentials = credentials;
+  }
+
+  async assignFamilyMembership(familyId, membershipTypeId) {
+    const response = await fetch(
+      `https://api.courtreserve.com/api/v1/familymembership/assign?organizationMemberFamilyId=${familyId}&membershipTypeId=${membershipTypeId}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${this.credentials}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    const result = await response.json();
+
+    if (!result.IsSuccessStatusCode) {
+      throw new Error(result.ErrorMessage);
+    }
+
+    return result.Data;
+  }
+
+  async assignMemberMembership(memberId, membershipTypeId) {
+    const response = await fetch(
+      `https://api.courtreserve.com/api/v1/membermembership/assign?organizationMemberId=${memberId}&membershipTypeId=${membershipTypeId}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${this.credentials}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    const result = await response.json();
+
+    if (!result.IsSuccessStatusCode) {
+      throw new Error(result.ErrorMessage);
+    }
+
+    return result.Data;
+  }
+
+  async suspendFamilyMembership(familyId, reason) {
+    const suspendData = {
+      OrganizationMemberFamilyId: familyId,
+      Reason: reason,
+    };
+
+    const response = await fetch(
+      "https://api.courtreserve.com/api/v1/familymembership/suspend",
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Basic ${this.credentials}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(suspendData),
+      }
+    );
+
+    const result = await response.json();
+
+    if (!result.IsSuccessStatusCode) {
+      throw new Error(result.ErrorMessage);
+    }
+
+    return result.Data;
+  }
+
+  async reactivateFamilyMembership(familyId) {
+    const reactivateData = {
+      OrganizationMemberFamilyId: familyId,
+    };
+
+    const response = await fetch(
+      "https://api.courtreserve.com/api/v1/familymembership/reactivate",
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Basic ${this.credentials}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(reactivateData),
+      }
+    );
+
+    const result = await response.json();
+
+    if (!result.IsSuccessStatusCode) {
+      throw new Error(result.ErrorMessage);
+    }
+
+    return result.Data;
+  }
+}
+
+// Usage
+const membershipManager = new MembershipManager(credentials);
+
+// Assign family membership
+await membershipManager.assignFamilyMembership(456, 1); // Family membership type ID
+
+// Assign individual membership to a specific member
+await membershipManager.assignMemberMembership(123, 2); // Junior membership
+
+// Suspend membership due to non-payment
+await membershipManager.suspendFamilyMembership(456, "Non-payment of dues");
+
+// Reactivate membership
+await membershipManager.reactivateFamilyMembership(456);
+```
+
+</CodeGroup>
+
+## Best Practices
+
+### 1. Data Validation
+
+Always validate data before making API calls:
+
+```javascript
+function validateMemberData(memberData) {
+  const errors = [];
+
+  // Required fields
+  if (!memberData.firstName?.trim()) {
+    errors.push("First name is required");
+  }
+
+  if (!memberData.lastName?.trim()) {
+    errors.push("Last name is required");
+  }
+
+  // Email validation
+  if (memberData.email && !isValidEmail(memberData.email)) {
+    errors.push("Invalid email format");
+  }
+
+  // Date of birth validation
+  if (memberData.dateOfBirth) {
+    const birthDate = new Date(memberData.dateOfBirth);
+    const today = new Date();
+
+    if (birthDate > today) {
+      errors.push("Date of birth cannot be in the future");
+    }
+
+    if (today.getFullYear() - birthDate.getFullYear() > 120) {
+      errors.push("Invalid date of birth");
+    }
+  }
+
+  // Phone number validation
+  if (memberData.phone && !isValidPhoneNumber(memberData.phone)) {
+    errors.push("Invalid phone number format");
+  }
+
+  return errors;
+}
+
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function isValidPhoneNumber(phone) {
+  return /^\(\d{3}\)\s\d{3}-\d{4}$/.test(phone);
+}
+```
+
+### 2. Error Handling
+
+Implement comprehensive error handling:
+
+```javascript
+async function safeCreateMember(memberData) {
+  try {
+    // Validate data first
+    const validationErrors = validateMemberData(memberData);
+    if (validationErrors.length > 0) {
+      return {
+        success: false,
+        errors: validationErrors,
+        type: "validation",
+      };
+    }
+
+    // Attempt to create member
+    const result = await createNewMemberWithFamily(memberData);
+
+    if (result.success) {
+      return {
+        success: true,
+        data: result,
+        message: "Member created successfully",
+      };
+    } else {
+      return {
+        success: false,
+        error: result.error,
+        type: "api",
+      };
+    }
+  } catch (error) {
+    console.error("Unexpected error creating member:", error);
+
+    return {
+      success: false,
+      error: "An unexpected error occurred",
+      type: "system",
+    };
+  }
+}
+```
+
+### 3. Bulk Operations
+
+When working with multiple members, use batch processing:
+
+```javascript
+async function bulkCreateMembers(membersData, batchSize = 5) {
+  const results = [];
+
+  for (let i = 0; i < membersData.length; i += batchSize) {
+    const batch = membersData.slice(i, i + batchSize);
+
+    // Process batch with small delays to respect rate limits
+    const batchPromises = batch.map(
+      (memberData, index) =>
+        new Promise((resolve) => {
+          setTimeout(async () => {
+            try {
+              const result = await safeCreateMember(memberData);
+              resolve({ ...result, originalData: memberData });
+            } catch (error) {
+              resolve({
+                success: false,
+                error: error.message,
+                originalData: memberData,
+              });
+            }
+          }, index * 200); // 200ms delay between requests
+        })
+    );
+
+    const batchResults = await Promise.all(batchPromises);
+    results.push(...batchResults);
+
+    // Longer delay between batches
+    if (i + batchSize < membersData.length) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
+
+  return results;
+}
+```
+
+### 4. Caching
+
+Cache frequently accessed data:
+
+```javascript
+class MemberCache {
+  constructor(ttl = 5 * 60 * 1000) {
+    // 5 minutes TTL
+    this.cache = new Map();
+    this.ttl = ttl;
+  }
+
+  set(key, value) {
+    this.cache.set(key, {
+      value,
+      timestamp: Date.now(),
+    });
+  }
+
+  get(key) {
+    const cached = this.cache.get(key);
+
+    if (!cached) return null;
+
+    if (Date.now() - cached.timestamp > this.ttl) {
+      this.cache.delete(key);
+      return null;
+    }
+
+    return cached.value;
+  }
+
+  clear() {
+    this.cache.clear();
+  }
+}
+
+const memberCache = new MemberCache();
+
+async function getCachedMember(memberId) {
+  const cacheKey = `member_${memberId}`;
+  let member = memberCache.get(cacheKey);
+
+  if (!member) {
+    const response = await fetch(
+      `https://api.courtreserve.com/api/v1/member/get?organizationMemberId=${memberId}`,
+      { headers: { Authorization: `Basic ${credentials}` } }
+    );
+
+    const data = await response.json();
+
+    if (data.IsSuccessStatusCode && data.Data.Members.length > 0) {
+      member = data.Data.Members[0];
+      memberCache.set(cacheKey, member);
+    }
+  }
+
+  return member;
+}
+```
+
+## Common Pitfalls to Avoid
+
+<Warning>
+  **Family vs Individual Memberships**: Be careful when assigning memberships.
+  Family memberships apply to all family members, while individual memberships
+  apply only to specific members.
+</Warning>
+
+<Warning>
+  **Date Formats**: Always use ISO 8601 format (`YYYY-MM-DDTHH:mm:ss`) for
+  dates. The API expects dates in your organization's local timezone.
+</Warning>
+
+<Warning>
+  **Rate Limiting**: Respect API rate limits when performing bulk operations.
+  Implement delays and proper error handling for 429 responses.
+</Warning>
+
+<Warning>
+  **Custom Fields**: Custom field IDs must exist in your organization before you
+  can assign values. Use the [Custom Fields
+  API](/api-reference/custom-fields/get-custom-fields) to get valid field IDs.
+</Warning>
+
+## Next Steps
+
+Now that you understand member management fundamentals:
+
+1. Explore [Event Management](/guides/event-management) to handle member registrations
+2. Learn about [Reservation Management](/guides/reservation-management) for court bookings
+3. Review [Reporting & Analytics](/guides/reporting-analytics) to track member activity
+4. Set up [Webhooks](/guides/webhooks) for real-time member updates
+
+For specific API endpoints, see:
+
+- [Member API Reference](/api-reference/members/get-members)
+- [Family API Reference](/api-reference/families/get-families)
+- [Membership API Reference](/api-reference/membership-types/get-membership-types)

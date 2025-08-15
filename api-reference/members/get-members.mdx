@@ -1,0 +1,634 @@
+---
+title: "Get Members"
+api: "GET https://api.courtreserve.com/api/v1/member/get"
+description: "Retrieve a list of members with pagination, filtering, and optional additional data"
+---
+
+## Overview
+
+This endpoint returns member data from your organization with comprehensive filtering options and pagination support. You can include additional data like custom fields and ratings, and filter by creation dates or specific member criteria.
+
+## Parameters
+
+### Pagination Parameters
+
+<ParamField query="pageSize" type="integer" default="100">
+  Number of members to return per page. Maximum value is 1000.
+</ParamField>
+
+<ParamField query="pageNumber" type="integer" default="1">
+  Page number to retrieve, starting from 1.
+</ParamField>
+
+### Filtering Parameters
+
+<ParamField query="organizationMemberId" type="integer" optional>
+  Retrieve a specific member by their organization member ID.
+</ParamField>
+
+<ParamField query="organizationMemberFamilyId" type="integer" optional>
+  Retrieve all members belonging to a specific family.
+</ParamField>
+
+<ParamField query="createdDateTimeStart" type="string" optional>
+  Filter members created on or after this date. Format: `yyyy-MM-ddTHH:mm:ss`.
+  The range between start and end cannot exceed 30 days.
+</ParamField>
+
+<ParamField query="createdDateTimeEnd" type="string" optional>
+  Filter members created on or before this date. Format: `yyyy-MM-ddTHH:mm:ss`.
+  The range between start and end cannot exceed 30 days.
+</ParamField>
+
+<ParamField query="createdOrUpdatedFrom" type="string" optional>
+  Filter members who were created or updated on or after this date. Format:
+  `yyyy-MM-ddTHH:mm:ss`. The range between this and `createdOrUpdatedTo` must
+  not exceed 30 days.
+</ParamField>
+
+<ParamField query="createdOrUpdatedTo" type="string" optional>
+  Filter members who were created or updated on or before this date. Format:
+  `yyyy-MM-ddTHH:mm:ss`. The range between this and `createdOrUpdatedFrom` must
+  not exceed 30 days.
+</ParamField>
+
+### Additional Data Parameters
+
+<ParamField query="includeUserDefinedFields" type="boolean" default="false">
+  Include custom field values in the response.
+</ParamField>
+
+<ParamField query="includeRatings" type="boolean" default="false">
+  Include member rating information in the response.
+</ParamField>
+
+## Response
+
+<ResponseField name="ErrorMessage" type="string">
+  Error message if the request failed, null on success
+</ResponseField>
+
+<ResponseField name="Data" type="object">
+  Paginated member data object
+
+  <Expandable title="Member Data Object">
+    <ResponseField name="TotalPages" type="integer">
+      Total number of pages available
+    </ResponseField>
+
+    <ResponseField name="PageSize" type="integer">
+      Number of items per page
+    </ResponseField>
+
+    <ResponseField name="PageNumber" type="integer">
+      Current page number
+    </ResponseField>
+
+    <ResponseField name="Members" type="array">
+      Array of member objects
+
+      <Expandable title="Member Object">
+        <ResponseField name="OrganizationMemberId" type="integer">
+          Unique member ID within the organization
+        </ResponseField>
+
+        <ResponseField name="MembershipNumber" type="string">
+          Member's membership number
+        </ResponseField>
+
+        <ResponseField name="OrganizationMemberFamilyId" type="integer">
+          Family ID that this member belongs to
+        </ResponseField>
+
+        <ResponseField name="FirstName" type="string">
+          Member's first name
+        </ResponseField>
+
+        <ResponseField name="LastName" type="string">
+          Member's last name
+        </ResponseField>
+
+        <ResponseField name="Gender" type="string">
+          Member's gender
+        </ResponseField>
+
+        <ResponseField name="PhoneNumber" type="string">
+          Member's phone number
+        </ResponseField>
+
+        <ResponseField name="DateOfBirth" type="string">
+          Member's date of birth (ISO 8601 format)
+        </ResponseField>
+
+        <ResponseField name="Address" type="string">
+          Member's street address
+        </ResponseField>
+
+        <ResponseField name="City" type="string">
+          Member's city
+        </ResponseField>
+
+        <ResponseField name="State" type="string">
+          Member's state/province
+        </ResponseField>
+
+        <ResponseField name="ZipCode" type="string">
+          Member's ZIP/postal code
+        </ResponseField>
+
+        <ResponseField name="Email" type="string">
+          Member's email address
+        </ResponseField>
+
+        <ResponseField name="MembershipTypeName" type="string">
+          Name of the member's current membership type
+        </ResponseField>
+
+        <ResponseField name="MembershipTypeId" type="integer">
+          ID of the member's current membership type
+        </ResponseField>
+
+        <ResponseField name="MembershipAssignmentType" type="string">
+          How the membership is assigned (Individual, Family, etc.)
+        </ResponseField>
+
+        <ResponseField name="MembershipStatus" type="string">
+          Current status of the membership (Active, Suspended, etc.)
+        </ResponseField>
+
+        <ResponseField name="FamilyRole" type="string">
+          Member's role within the family (Primary, Spouse, Child, etc.)
+        </ResponseField>
+
+        <ResponseField name="AllowChildToLoginAndUseBookingPrivileges" type="boolean">
+          Whether child members can log in and make bookings
+        </ResponseField>
+
+        <ResponseField name="MembershipStartDate" type="string">
+          When the member's current membership started (ISO 8601 format)
+        </ResponseField>
+
+        <ResponseField name="MembershipEndDate" type="string">
+          When the member's current membership ends (ISO 8601 format)
+        </ResponseField>
+
+        <ResponseField name="ExternalId" type="string">
+          External system identifier for this member
+        </ResponseField>
+
+        <ResponseField name="ProfileImageUrl" type="string">
+          URL to the member's profile image
+        </ResponseField>
+
+        <ResponseField name="UserDefinedFields" type="array">
+          Array of custom field values (only included if `includeUserDefinedFields=true`)
+
+          <Expandable title="User Defined Field Object">
+            <ResponseField name="UdfId" type="integer">
+              Custom field ID
+            </ResponseField>
+
+            <ResponseField name="Label" type="string">
+              Custom field label/name
+            </ResponseField>
+
+            <ResponseField name="Value" type="string">
+              Custom field value for this member
+            </ResponseField>
+
+            <ResponseField name="OrderIndex" type="integer">
+              Display order for this field
+            </ResponseField>
+          </Expandable>
+        </ResponseField>
+
+        <ResponseField name="Ratings" type="array">
+          Array of member ratings (only included if `includeRatings=true`)
+
+          <Expandable title="Rating Object">
+            <ResponseField name="CategoryName" type="string">
+              Rating category name (e.g., "Tennis Singles")
+            </ResponseField>
+
+            <ResponseField name="ValueRatingName" type="string">
+              Rating value name (e.g., "4.0", "Advanced")
+            </ResponseField>
+          </Expandable>
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="IsSuccessStatusCode" type="boolean">
+  Whether the request was successful
+</ResponseField>
+
+## Examples
+
+<CodeGroup>
+
+```bash Get First Page of Members
+curl -X GET "https://api.courtreserve.com/api/v1/member/get?pageSize=10&pageNumber=1" \
+  -H "Authorization: Basic {your_credentials}" \
+  -H "Content-Type: application/json"
+```
+
+```bash Get Specific Member
+curl -X GET "https://api.courtreserve.com/api/v1/member/get?organizationMemberId=123" \
+  -H "Authorization: Basic {your_credentials}" \
+  -H "Content-Type: application/json"
+```
+
+```bash Get Members with Custom Fields and Ratings
+curl -X GET "https://api.courtreserve.com/api/v1/member/get?includeUserDefinedFields=true&includeRatings=true" \
+  -H "Authorization: Basic {your_credentials}" \
+  -H "Content-Type: application/json"
+```
+
+```bash Get Recent Members (Last 7 Days)
+curl -X GET "https://api.courtreserve.com/api/v1/member/get?createdDateTimeStart=2024-01-01T00:00:00&createdDateTimeEnd=2024-01-07T23:59:59" \
+  -H "Authorization: Basic {your_credentials}" \
+  -H "Content-Type: application/json"
+```
+
+```javascript JavaScript
+const credentials = btoa(`${username}:${password}`);
+
+// Get first page of members
+async function getMembers(page = 1, pageSize = 100) {
+  const response = await fetch(
+    `https://api.courtreserve.com/api/v1/member/get?pageSize=${pageSize}&pageNumber=${page}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Basic ${credentials}`,
+        "Content-Type": "application/json",
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (data.IsSuccessStatusCode) {
+    return data.Data;
+  } else {
+    throw new Error(data.ErrorMessage);
+  }
+}
+
+// Get all members from a family
+async function getFamilyMembers(familyId) {
+  const response = await fetch(
+    `https://api.courtreserve.com/api/v1/member/get?organizationMemberFamilyId=${familyId}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Basic ${credentials}`,
+        "Content-Type": "application/json",
+      },
+    }
+  );
+
+  const data = await response.json();
+  return data.IsSuccessStatusCode ? data.Data.Members : [];
+}
+
+// Get members with additional data
+async function getMembersWithDetails() {
+  const response = await fetch(
+    "https://api.courtreserve.com/api/v1/member/get?includeUserDefinedFields=true&includeRatings=true",
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Basic ${credentials}`,
+        "Content-Type": "application/json",
+      },
+    }
+  );
+
+  return await response.json();
+}
+```
+
+```python Python
+import requests
+import base64
+from datetime import datetime, timedelta
+
+username = 'your_username'
+password = 'your_password'
+credentials = base64.b64encode(f"{username}:{password}".encode()).decode()
+
+headers = {
+    'Authorization': f'Basic {credentials}',
+    'Content-Type': 'application/json'
+}
+
+def get_members(page=1, page_size=100, include_custom_fields=False, include_ratings=False):
+    """Get paginated list of members"""
+    params = {
+        'pageNumber': page,
+        'pageSize': page_size,
+        'includeUserDefinedFields': include_custom_fields,
+        'includeRatings': include_ratings
+    }
+
+    response = requests.get(
+        'https://api.courtreserve.com/api/v1/member/get',
+        headers=headers,
+        params=params
+    )
+
+    data = response.json()
+
+    if data['IsSuccessStatusCode']:
+        return data['Data']
+    else:
+        raise Exception(data['ErrorMessage'])
+
+def get_recent_members(days_back=7):
+    """Get members created in the last N days"""
+    end_date = datetime.now()
+    start_date = end_date - timedelta(days=days_back)
+
+    params = {
+        'createdDateTimeStart': start_date.strftime('%Y-%m-%dT%H:%M:%S'),
+        'createdDateTimeEnd': end_date.strftime('%Y-%m-%dT%H:%M:%S')
+    }
+
+    response = requests.get(
+        'https://api.courtreserve.com/api/v1/member/get',
+        headers=headers,
+        params=params
+    )
+
+    data = response.json()
+    return data['Data']['Members'] if data['IsSuccessStatusCode'] else []
+
+def get_all_members():
+    """Get all members using pagination"""
+    all_members = []
+    page = 1
+
+    while True:
+        result = get_members(page=page, page_size=100)
+        all_members.extend(result['Members'])
+
+        if page >= result['TotalPages']:
+            break
+
+        page += 1
+
+    return all_members
+
+# Usage examples
+members_page_1 = get_members(page=1, include_custom_fields=True)
+recent_members = get_recent_members(days_back=30)
+all_members = get_all_members()
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<CodeGroup>
+
+```json Success Response
+{
+  "ErrorMessage": null,
+  "Data": {
+    "TotalPages": 5,
+    "PageSize": 10,
+    "PageNumber": 1,
+    "Members": [
+      {
+        "OrganizationMemberId": 123,
+        "MembershipNumber": "M001234",
+        "OrganizationMemberFamilyId": 456,
+        "FirstName": "John",
+        "LastName": "Doe",
+        "Gender": "Male",
+        "PhoneNumber": "(555) 123-4567",
+        "DateOfBirth": "1980-05-15T00:00:00",
+        "Address": "123 Main St",
+        "City": "Anytown",
+        "State": "CA",
+        "ZipCode": "12345",
+        "Email": "john.doe@example.com",
+        "MembershipTypeName": "Adult Full Membership",
+        "MembershipTypeId": 1,
+        "MembershipAssignmentType": "Family",
+        "MembershipStatus": "Active",
+        "FamilyRole": "Primary",
+        "AllowChildToLoginAndUseBookingPrivileges": false,
+        "MembershipStartDate": "2024-01-01T00:00:00",
+        "MembershipEndDate": "2024-12-31T23:59:59",
+        "ExternalId": "EXT123",
+        "ProfileImageUrl": "https://example.com/profile.jpg",
+        "UserDefinedFields": [
+          {
+            "UdfId": 1,
+            "Label": "Emergency Contact",
+            "Value": "Jane Doe - (555) 765-4321",
+            "OrderIndex": 1
+          }
+        ],
+        "Ratings": [
+          {
+            "CategoryName": "Tennis Singles",
+            "ValueRatingName": "4.0"
+          },
+          {
+            "CategoryName": "Tennis Doubles",
+            "ValueRatingName": "4.5"
+          }
+        ]
+      }
+    ]
+  },
+  "IsSuccessStatusCode": true
+}
+```
+
+```json Error Response - Invalid Date Range
+{
+  "ErrorMessage": "The date range between createdDateTimeStart and createdDateTimeEnd cannot exceed 30 days",
+  "Data": null,
+  "IsSuccessStatusCode": false
+}
+```
+
+```json Error Response - Member Not Found
+{
+  "ErrorMessage": "Member with ID 999 not found",
+  "Data": null,
+  "IsSuccessStatusCode": false
+}
+```
+
+</CodeGroup>
+
+## Use Cases
+
+### Member Directory
+
+Build a searchable member directory:
+
+```javascript
+class MemberDirectory {
+  constructor(credentials) {
+    this.credentials = credentials;
+    this.members = [];
+    this.currentPage = 1;
+    this.totalPages = 1;
+  }
+
+  async loadMembers(searchFilters = {}) {
+    const params = new URLSearchParams({
+      pageSize: "50",
+      pageNumber: this.currentPage.toString(),
+      includeUserDefinedFields: "true",
+      ...searchFilters,
+    });
+
+    const response = await fetch(
+      `https://api.courtreserve.com/api/v1/member/get?${params}`,
+      {
+        headers: {
+          Authorization: `Basic ${this.credentials}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    const data = await response.json();
+
+    if (data.IsSuccessStatusCode) {
+      this.members = data.Data.Members;
+      this.totalPages = data.Data.TotalPages;
+      return this.members;
+    }
+
+    throw new Error(data.ErrorMessage);
+  }
+
+  async searchMembers(searchTerm) {
+    // Filter loaded members by search term
+    return this.members.filter(
+      (member) =>
+        member.FirstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        member.LastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        member.Email.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }
+}
+```
+
+### Membership Analytics
+
+Analyze membership data:
+
+```javascript
+async function getMembershipAnalytics() {
+  let allMembers = [];
+  let page = 1;
+  let hasMorePages = true;
+
+  // Get all members
+  while (hasMorePages) {
+    const result = await getMembers(page, 100);
+    allMembers = allMembers.concat(result.Members);
+    hasMorePages = page < result.TotalPages;
+    page++;
+  }
+
+  // Analyze the data
+  const analytics = {
+    totalMembers: allMembers.length,
+    membershipTypes: {},
+    membershipStatus: {},
+    familyRoles: {},
+    averageAge: 0,
+    genderDistribution: {},
+  };
+
+  allMembers.forEach((member) => {
+    // Count membership types
+    analytics.membershipTypes[member.MembershipTypeName] =
+      (analytics.membershipTypes[member.MembershipTypeName] || 0) + 1;
+
+    // Count membership status
+    analytics.membershipStatus[member.MembershipStatus] =
+      (analytics.membershipStatus[member.MembershipStatus] || 0) + 1;
+
+    // Count family roles
+    analytics.familyRoles[member.FamilyRole] =
+      (analytics.familyRoles[member.FamilyRole] || 0) + 1;
+
+    // Count gender distribution
+    analytics.genderDistribution[member.Gender] =
+      (analytics.genderDistribution[member.Gender] || 0) + 1;
+
+    // Calculate age
+    if (member.DateOfBirth) {
+      const age =
+        new Date().getFullYear() - new Date(member.DateOfBirth).getFullYear();
+      analytics.averageAge += age;
+    }
+  });
+
+  analytics.averageAge = analytics.averageAge / allMembers.length;
+
+  return analytics;
+}
+```
+
+### Family Management
+
+Get family information:
+
+```javascript
+async function getFamilyDetails(familyId) {
+  const response = await fetch(
+    `https://api.courtreserve.com/api/v1/member/get?organizationMemberFamilyId=${familyId}`,
+    {
+      headers: {
+        Authorization: `Basic ${credentials}`,
+        "Content-Type": "application/json",
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (data.IsSuccessStatusCode) {
+    const members = data.Data.Members;
+
+    // Find primary member
+    const primaryMember = members.find((m) => m.FamilyRole === "Primary");
+
+    // Organize by role
+    const familyStructure = {
+      primary: primaryMember,
+      spouse: members.find((m) => m.FamilyRole === "Spouse"),
+      children: members.filter((m) => m.FamilyRole === "Child"),
+      otherAdults: members.filter((m) => m.FamilyRole === "OtherAdult"),
+      totalMembers: members.length,
+    };
+
+    return familyStructure;
+  }
+
+  throw new Error(data.ErrorMessage);
+}
+```
+
+## Related Endpoints
+
+- [Create Member](/api-reference/members/create-member) - Add a new member
+- [Update Member](/api-reference/members/update-member) - Modify member information
+- [Delete Member](/api-reference/members/delete-member) - Remove a member
+- [Get Families](/api-reference/families/get-families) - Get family information
+- [Get Member Reservations](/api-reference/members/get-reservations) - Get member's booking history

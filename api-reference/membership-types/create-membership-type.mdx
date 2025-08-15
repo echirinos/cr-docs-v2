@@ -1,0 +1,252 @@
+---
+title: "Create Membership Type"
+api: "POST https://api.courtreserve.com/api/v1/membershiptype/create"
+description: "Create a new membership type in your organization"
+---
+
+This endpoint allows you to create a new membership type with customizable pricing, restrictions, and features.
+
+## Body
+
+<ParamField body="Name" type="string" required>
+  Name of the membership type (max 250 characters)
+</ParamField>
+
+<ParamField body="Description" type="string" optional>
+  Detailed description of the membership type (max 4000 characters)
+</ParamField>
+
+<ParamField body="ShortCode" type="string" optional>
+  Short identifier code (max 4 characters)
+</ParamField>
+
+<ParamField body="IsActive" type="boolean" optional>
+  Whether the membership type is currently active
+</ParamField>
+
+<ParamField body="OrderIndex" type="integer" optional>
+  Display order index for sorting
+</ParamField>
+
+<ParamField body="IsPaymentRequired" type="boolean" optional>
+  Whether payment is required for this membership type
+</ParamField>
+
+<ParamField body="MembershipPurchaseStartDate" type="string" optional>
+  Start date when this membership can be purchased (ISO 8601 format)
+</ParamField>
+
+<ParamField body="MembershipPurchaseEndDate" type="string" optional>
+  End date when this membership can be purchased (ISO 8601 format)
+</ParamField>
+
+<ParamField body="IsRestrictByAge" type="boolean" optional>
+  Whether this membership has age restrictions
+</ParamField>
+
+<ParamField body="AllowMinAge" type="integer" optional>
+  Minimum allowed age (if age restricted)
+</ParamField>
+
+<ParamField body="AllowMaxAge" type="integer" optional>
+  Maximum allowed age (if age restricted)
+</ParamField>
+
+<ParamField body="XDaysPastDueToSuspendAccount" type="integer" optional>
+  Days past due before account suspension
+</ParamField>
+
+<ParamField body="XDaysPastDueToAutoCancelMembership" type="integer" optional>
+  Days past due before automatic membership cancellation
+</ParamField>
+
+<ParamField body="InitiationPrice" type="number" optional>
+  One-time initiation fee
+</ParamField>
+
+<ParamField body="MonthlyMembershipPrice" type="number" optional>
+  Monthly membership price
+</ParamField>
+
+<ParamField body="QuarterMembershipPrice" type="number" optional>
+  Quarterly membership price
+</ParamField>
+
+<ParamField body="AnnualMembershipPrice" type="number" optional>
+  Annual membership price
+</ParamField>
+
+<ParamField body="CustomMembershipPrice" type="number" optional>
+  Custom frequency membership price
+</ParamField>
+
+<ParamField body="CustomFrequencyUnitValue" type="integer" optional>
+  Custom frequency unit value for custom pricing periods
+</ParamField>
+
+<ParamField body="LifetimeMembershipPrice" type="number" optional>
+  Lifetime membership price
+</ParamField>
+
+## Response
+
+<ResponseField name="ErrorMessage" type="string">
+  Error message if the request failed, null on success
+</ResponseField>
+
+<ResponseField name="Data" type="object">
+  The created membership type object with all properties
+</ResponseField>
+
+<ResponseField name="IsSuccessStatusCode" type="boolean">
+  Whether the API request was successful
+</ResponseField>
+
+## Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST "https://api.courtreserve.com/api/v1/membershiptype/create" \
+  -H "Authorization: Basic {credentials}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "Name": "Premium Annual",
+    "Description": "Full access annual membership with all amenities",
+    "ShortCode": "PA",
+    "IsActive": true,
+    "OrderIndex": 1,
+    "IsPaymentRequired": true,
+    "InitiationPrice": 500.00,
+    "AnnualMembershipPrice": 1200.00,
+    "MonthlyMembershipPrice": 120.00,
+    "IsRestrictByAge": false
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  "https://api.courtreserve.com/api/v1/membershiptype/create",
+  {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${credentials}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      Name: "Premium Annual",
+      Description: "Full access annual membership with all amenities",
+      ShortCode: "PA",
+      IsActive: true,
+      OrderIndex: 1,
+      IsPaymentRequired: true,
+      InitiationPrice: 500.0,
+      AnnualMembershipPrice: 1200.0,
+      MonthlyMembershipPrice: 120.0,
+      IsRestrictByAge: false,
+    }),
+  }
+);
+
+const data = await response.json();
+
+if (data.IsSuccessStatusCode) {
+  console.log("Membership type created:", data.Data);
+} else {
+  console.error("Error:", data.ErrorMessage);
+}
+```
+
+```python Python
+import requests
+
+data = {
+    "Name": "Premium Annual",
+    "Description": "Full access annual membership with all amenities",
+    "ShortCode": "PA",
+    "IsActive": True,
+    "OrderIndex": 1,
+    "IsPaymentRequired": True,
+    "InitiationPrice": 500.00,
+    "AnnualMembershipPrice": 1200.00,
+    "MonthlyMembershipPrice": 120.00,
+    "IsRestrictByAge": False
+}
+
+response = requests.post(
+    'https://api.courtreserve.com/api/v1/membershiptype/create',
+    headers={
+        'Authorization': f'Basic {credentials}',
+        'Content-Type': 'application/json'
+    },
+    json=data
+)
+
+result = response.json()
+
+if result['IsSuccessStatusCode']:
+    print("Membership type created:", result['Data'])
+else:
+    print("Error:", result['ErrorMessage'])
+```
+
+</CodeGroup>
+
+### Response Example
+
+```json
+{
+  "ErrorMessage": null,
+  "Data": {
+    "Id": 123,
+    "Name": "Premium Annual",
+    "Description": "Full access annual membership with all amenities",
+    "ShortCode": "PA",
+    "IsActive": true,
+    "OrderIndex": 1,
+    "IsPaymentRequired": true,
+    "InitiationPrice": 500.0,
+    "AnnualMembershipPrice": 1200.0,
+    "MonthlyMembershipPrice": 120.0,
+    "IsRestrictByAge": false,
+    "CostTypeAdditionalFeatureList": []
+  },
+  "IsSuccessStatusCode": true
+}
+```
+
+## Common Use Cases
+
+### Create Age-Restricted Membership
+
+```javascript
+const juniorMembership = {
+  Name: "Junior Membership",
+  Description: "Special membership for young players",
+  IsActive: true,
+  IsRestrictByAge: true,
+  AllowMinAge: 8,
+  AllowMaxAge: 17,
+  MonthlyMembershipPrice: 50.0,
+  AnnualMembershipPrice: 500.0,
+};
+```
+
+### Create Family Membership with Custom Pricing
+
+```javascript
+const familyMembership = {
+  Name: "Family Package",
+  Description: "Membership for entire family",
+  IsActive: true,
+  CustomMembershipPrice: 2000.0,
+  CustomFrequencyUnitValue: 12, // 12 months
+  InitiationPrice: 200.0,
+};
+```
+
+## Related Endpoints
+
+- [Get Membership Types](/api-reference/membership-types/get-membership-types) - List all membership types
+- [Update Membership Type](/api-reference/membership-types/update-membership-type) - Modify existing membership type
+- [Delete Membership Type](/api-reference/membership-types/delete-membership-type) - Remove a membership type

@@ -1,0 +1,669 @@
+---
+title: "Error Handling"
+description: "Comprehensive guide to handling errors in the Court Reserve API"
+---
+
+## Error Response Format
+
+All Court Reserve API responses follow a consistent format, making error handling predictable and straightforward.
+
+### Standard Response Structure
+
+```json
+{
+  "ErrorMessage": "string or null",
+  "Data": "response_data or null",
+  "IsSuccessStatusCode": "boolean"
+}
+```
+
+### Success Response Example
+
+```json
+{
+  "ErrorMessage": null,
+  "Data": {
+    "OrganizationMemberId": 123,
+    "FirstName": "John",
+    "LastName": "Doe"
+  },
+  "IsSuccessStatusCode": true
+}
+```
+
+### Error Response Example
+
+```json
+{
+  "ErrorMessage": "The specified member was not found.",
+  "Data": null,
+  "IsSuccessStatusCode": false
+}
+```
+
+## HTTP Status Codes
+
+The Court Reserve API uses standard HTTP status codes to indicate the outcome of requests.
+
+<AccordionGroup>
+  <Accordion title="2xx Success Codes">
+    **200 OK**
+    - Request succeeded
+    - Response contains the requested data
+    - Check `IsSuccessStatusCode` field for API-level success
+
+    **201 Created**
+    - Resource was successfully created
+    - Typically returned for POST operations
+
+  </Accordion>
+
+  <Accordion title="4xx Client Error Codes">
+    **400 Bad Request**
+    - Invalid request parameters
+    - Missing required fields
+    - Invalid data format
+
+    **401 Unauthorized**
+    - Invalid or missing authentication credentials
+    - API key/username combination is incorrect
+
+    **403 Forbidden**
+    - Valid credentials but insufficient permissions
+    - Attempting to access restricted resources
+
+    **404 Not Found**
+    - Requested resource doesn't exist
+    - Invalid endpoint URL
+
+    **409 Conflict**
+    - Resource already exists (duplicate creation)
+    - Business rule violation
+
+    **422 Unprocessable Entity**
+    - Request is well-formed but contains semantic errors
+    - Validation failures
+
+    **429 Too Many Requests**
+    - Rate limit exceeded
+    - See [Rate Limiting](#rate-limiting-errors) section
+
+  </Accordion>
+
+  <Accordion title="5xx Server Error Codes">
+    **500 Internal Server Error**
+    - Unexpected server error
+    - Temporary issue - retry may succeed
+
+    **502 Bad Gateway**
+    - Upstream server error
+    - Temporary network issue
+
+    **503 Service Unavailable**
+    - Service temporarily unavailable
+    - Maintenance or overload
+
+    **504 Gateway Timeout**
+    - Request timeout
+    - Server took too long to respond
+
+  </Accordion>
+</AccordionGroup>
+
+## Common Error Scenarios
+
+### Authentication Errors
+
+<CodeGroup>
+```json HTTP 401 Response
+{
+  "ErrorMessage": "Invalid credentials or unauthorized access",
+  "Data": null,
+  "IsSuccessStatusCode": false
+}
+```
+
+```javascript Handling Auth Errors
+async function handleAuthError(response) {
+  if (response.status === 401) {
+    // Clear stored credentials
+    localStorage.removeItem("api_credentials");
+
+    // Redirect to login or refresh credentials
+    throw new Error("Authentication failed. Please log in again.");
+  }
+}
+```
+
+</CodeGroup>
+
+### Validation Errors
+
+<CodeGroup>
+```json Missing Required Field
+{
+  "ErrorMessage": "FirstName is required",
+  "Data": null,
+  "IsSuccessStatusCode": false
+}
+```
+
+```json Invalid Data Format
+{
+  "ErrorMessage": "Invalid email format",
+  "Data": null,
+  "IsSuccessStatusCode": false
+}
+```
+
+```javascript Validation Error Handling
+function handleValidationError(errorMessage) {
+  // Parse validation errors and show user-friendly messages
+  const validationMessages = {
+    "FirstName is required": "Please enter a first name",
+    "Invalid email format": "Please enter a valid email address",
+    "Phone number must be 10 digits": "Please enter a valid phone number",
+  };
+
+  return validationMessages[errorMessage] || errorMessage;
+}
+```
+
+</CodeGroup>
+
+### Resource Not Found
+
+<CodeGroup>
+```json Not Found Response
+{
+  "ErrorMessage": "Member with ID 999 not found",
+  "Data": null,
+  "IsSuccessStatusCode": false
+}
+```
+
+```javascript Handling Not Found
+async function getMember(memberId) {
+  try {
+    const response = await apiCall(
+      `/api/v1/member/get?organizationMemberId=${memberId}`
+    );
+    return response.Data;
+  } catch (error) {
+    if (error.message.includes("not found")) {
+      // Handle gracefully - maybe show "Member not found" message
+      return null;
+    }
+    throw error; // Re-throw other errors
+  }
+}
+```
+
+</CodeGroup>
+
+### Business Logic Errors
+
+<CodeGroup>
+```json Business Rule Violation
+{
+  "ErrorMessage": "Cannot delete member with active reservations",
+  "Data": null,
+  "IsSuccessStatusCode": false
+}
+```
+
+```json Constraint Violation
+{
+  "ErrorMessage": "Family name must be unique within the organization",
+  "Data": null,
+  "IsSuccessStatusCode": false
+}
+```
+
+</CodeGroup>
+
+## Rate Limiting Errors
+
+### Rate Limit Response
+
+```json
+{
+  "ErrorMessage": "Rate limit exceeded. Please wait before making more requests.",
+  "Data": null,
+  "IsSuccessStatusCode": false
+}
+```
+
+### Rate Limit Headers
+
+Monitor these headers to prevent rate limiting:
+
+```http
+X-RateLimit-Limit: 100
+X-RateLimit-Remaining: 0
+X-RateLimit-Reset: 1640995200
+```
+
+### Implementing Exponential Backoff
+
+<CodeGroup>
+```javascript JavaScript Retry Logic
+async function apiCallWithRetry(url, options = {}, maxRetries = 3) {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await fetch(url, options);
+
+      if (response.status === 429) {
+        if (attempt === maxRetries) {
+          throw new Error('Rate limit exceeded. Max retries reached.');
+        }
+
+        // Exponential backoff: 1s, 2s, 4s, 8s...
+        const delay = Math.pow(2, attempt) * 1000;
+        await new Promise(resolve => setTimeout(resolve, delay));
+        continue;
+      }
+
+      return response;
+    } catch (error) {
+      if (attempt === maxRetries) throw error;
+
+      // Wait before retrying network errors
+      await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+    }
+
+}
+}
+
+````
+
+```python Python Retry Logic
+import time
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+def create_session_with_retries():
+    session = requests.Session()
+
+    # Configure retry strategy
+    retry_strategy = Retry(
+        total=3,
+        status_forcelist=[429, 500, 502, 503, 504],
+        method_whitelist=["HEAD", "GET", "PUT", "DELETE", "OPTIONS", "TRACE"],
+        backoff_factor=1
+    )
+
+    adapter = HTTPAdapter(max_retries=retry_strategy)
+    session.mount("http://", adapter)
+    session.mount("https://", adapter)
+
+    return session
+
+def handle_rate_limit(response):
+    if response.status_code == 429:
+        reset_time = int(response.headers.get('X-RateLimit-Reset', 0))
+        current_time = int(time.time())
+        wait_time = max(reset_time - current_time, 1)
+
+        print(f"Rate limited. Waiting {wait_time} seconds...")
+        time.sleep(wait_time)
+
+        return True  # Indicate retry needed
+    return False  # No retry needed
+````
+
+</CodeGroup>
+
+## Error Handling Best Practices
+
+### 1. Comprehensive Error Handler
+
+<CodeGroup>
+```javascript Universal Error Handler
+class CourtReserveError extends Error {
+  constructor(message, statusCode, response) {
+    super(message);
+    this.name = 'CourtReserveError';
+    this.statusCode = statusCode;
+    this.response = response;
+  }
+}
+
+async function handleApiResponse(response) {
+const data = await response.json();
+
+// Check HTTP status
+if (!response.ok) {
+const errorMessage = data.ErrorMessage || `HTTP ${response.status}: ${response.statusText}`;
+throw new CourtReserveError(errorMessage, response.status, data);
+}
+
+// Check API-level success
+if (!data.IsSuccessStatusCode) {
+throw new CourtReserveError(data.ErrorMessage || 'API request failed', response.status, data);
+}
+
+return data.Data;
+}
+
+// Usage
+try {
+const members = await handleApiResponse(response);
+// Process successful response
+} catch (error) {
+if (error instanceof CourtReserveError) {
+console.error(`API Error (${error.statusCode}): ${error.message}`);
+// Handle specific error types
+switch (error.statusCode) {
+case 401:
+// Handle authentication
+break;
+case 429:
+// Handle rate limiting
+break;
+default:
+// Handle other errors
+break;
+}
+} else {
+console.error('Network error:', error.message);
+}
+}
+
+````
+
+```python Python Error Handler
+class CourtReserveError(Exception):
+    def __init__(self, message, status_code=None, response_data=None):
+        super().__init__(message)
+        self.status_code = status_code
+        self.response_data = response_data
+
+def handle_api_response(response):
+    """
+    Handle API response and extract data or raise appropriate errors
+    """
+    try:
+        data = response.json()
+    except ValueError:
+        raise CourtReserveError(f"Invalid JSON response: {response.text}", response.status_code)
+
+    # Check HTTP status
+    if not response.ok:
+        error_message = data.get('ErrorMessage', f"HTTP {response.status_code}: {response.reason}")
+        raise CourtReserveError(error_message, response.status_code, data)
+
+    # Check API-level success
+    if not data.get('IsSuccessStatusCode', False):
+        error_message = data.get('ErrorMessage', 'API request failed')
+        raise CourtReserveError(error_message, response.status_code, data)
+
+    return data.get('Data')
+
+# Usage
+try:
+    response = requests.get(url, headers=headers)
+    members = handle_api_response(response)
+    # Process successful response
+except CourtReserveError as e:
+    print(f"API Error ({e.status_code}): {e}")
+    # Handle specific error types
+    if e.status_code == 401:
+        # Handle authentication
+        pass
+    elif e.status_code == 429:
+        # Handle rate limiting
+        pass
+except requests.exceptions.RequestException as e:
+    print(f"Network error: {e}")
+````
+
+</CodeGroup>
+
+### 2. Graceful Degradation
+
+```javascript
+async function getMemberWithFallback(memberId) {
+  try {
+    // Try to get full member data
+    return await apiCall(
+      `/api/v1/member/get?organizationMemberId=${memberId}&includeUserDefinedFields=true`
+    );
+  } catch (error) {
+    if (error.statusCode === 404) {
+      return null; // Member not found
+    }
+
+    try {
+      // Fallback: get basic member data only
+      console.warn(
+        "Falling back to basic member data due to error:",
+        error.message
+      );
+      return await apiCall(
+        `/api/v1/member/get?organizationMemberId=${memberId}`
+      );
+    } catch (fallbackError) {
+      console.error(
+        "Both primary and fallback requests failed:",
+        fallbackError
+      );
+      throw fallbackError;
+    }
+  }
+}
+```
+
+### 3. User-Friendly Error Messages
+
+```javascript
+function getUserFriendlyErrorMessage(error) {
+  const errorMappings = {
+    "Invalid credentials": "Please check your username and password",
+    "Member not found": "The member you're looking for doesn't exist",
+    "Rate limit exceeded":
+      "Too many requests. Please wait a moment and try again",
+    "Family name must be unique": "A family with this name already exists",
+    "Cannot delete member with active reservations":
+      "Please cancel all reservations before deleting this member",
+  };
+
+  // Check for exact matches first
+  for (const [apiError, userMessage] of Object.entries(errorMappings)) {
+    if (error.message.includes(apiError)) {
+      return userMessage;
+    }
+  }
+
+  // Fallback to generic messages based on status code
+  switch (error.statusCode) {
+    case 400:
+      return "Please check your input and try again";
+    case 401:
+      return "Please log in to continue";
+    case 403:
+      return "You don't have permission to perform this action";
+    case 404:
+      return "The requested item was not found";
+    case 429:
+      return "Please wait a moment before trying again";
+    case 500:
+      return "Something went wrong on our end. Please try again later";
+    default:
+      return "An unexpected error occurred. Please try again";
+  }
+}
+```
+
+### 4. Logging and Monitoring
+
+```javascript
+class ApiLogger {
+  static logError(error, context = {}) {
+    const logEntry = {
+      timestamp: new Date().toISOString(),
+      error: {
+        message: error.message,
+        statusCode: error.statusCode,
+        stack: error.stack,
+      },
+      context,
+      userAgent: navigator.userAgent,
+      url: window.location.href,
+    };
+
+    // Log to console in development
+    if (process.env.NODE_ENV === "development") {
+      console.error("API Error:", logEntry);
+    }
+
+    // Send to monitoring service in production
+    if (process.env.NODE_ENV === "production") {
+      this.sendToMonitoring(logEntry);
+    }
+  }
+
+  static async sendToMonitoring(logEntry) {
+    try {
+      await fetch("/api/errors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(logEntry),
+      });
+    } catch (e) {
+      // Silently fail - don't let logging errors break the app
+      console.warn("Failed to send error log:", e);
+    }
+  }
+}
+
+// Usage
+try {
+  await createMember(memberData);
+} catch (error) {
+  ApiLogger.logError(error, {
+    operation: "createMember",
+    memberData: { ...memberData, password: "[REDACTED]" },
+  });
+
+  throw error;
+}
+```
+
+## Testing Error Scenarios
+
+### Mock Error Responses
+
+```javascript
+// Mock different error scenarios for testing
+const mockErrors = {
+  authError: {
+    ErrorMessage: "Invalid credentials",
+    Data: null,
+    IsSuccessStatusCode: false,
+  },
+
+  validationError: {
+    ErrorMessage: "FirstName is required",
+    Data: null,
+    IsSuccessStatusCode: false,
+  },
+
+  notFoundError: {
+    ErrorMessage: "Member with ID 999 not found",
+    Data: null,
+    IsSuccessStatusCode: false,
+  },
+
+  rateLimitError: {
+    ErrorMessage: "Rate limit exceeded",
+    Data: null,
+    IsSuccessStatusCode: false,
+  },
+};
+
+// Test your error handling
+describe("Error Handling", () => {
+  test("handles authentication errors", async () => {
+    fetch.mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: () => Promise.resolve(mockErrors.authError),
+    });
+
+    await expect(getMember(123)).rejects.toThrow("Invalid credentials");
+  });
+
+  test("handles validation errors gracefully", async () => {
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve(mockErrors.validationError),
+    });
+
+    const result = await createMember({});
+    expect(result).toBeNull();
+  });
+});
+```
+
+## Error Recovery Strategies
+
+### Circuit Breaker Pattern
+
+```javascript
+class CircuitBreaker {
+  constructor(threshold = 5, timeout = 60000) {
+    this.failureThreshold = threshold;
+    this.resetTimeout = timeout;
+    this.failureCount = 0;
+    this.lastFailureTime = null;
+    this.state = "CLOSED"; // CLOSED, OPEN, HALF_OPEN
+  }
+
+  async call(fn) {
+    if (this.state === "OPEN") {
+      if (Date.now() - this.lastFailureTime > this.resetTimeout) {
+        this.state = "HALF_OPEN";
+      } else {
+        throw new Error("Circuit breaker is OPEN");
+      }
+    }
+
+    try {
+      const result = await fn();
+      this.onSuccess();
+      return result;
+    } catch (error) {
+      this.onFailure();
+      throw error;
+    }
+  }
+
+  onSuccess() {
+    this.failureCount = 0;
+    this.state = "CLOSED";
+  }
+
+  onFailure() {
+    this.failureCount++;
+    this.lastFailureTime = Date.now();
+
+    if (this.failureCount >= this.failureThreshold) {
+      this.state = "OPEN";
+    }
+  }
+}
+
+// Usage
+const circuitBreaker = new CircuitBreaker();
+
+async function resilientApiCall(url, options) {
+  return circuitBreaker.call(async () => {
+    return await apiCallWithRetry(url, options);
+  });
+}
+```
+
+By implementing these error handling patterns, you'll build more resilient applications that provide better user experiences and are easier to debug and maintain.

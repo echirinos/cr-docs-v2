@@ -1,0 +1,200 @@
+---
+title: "Update Membership Type"
+api: "PUT https://api.courtreserve.com/api/v1/membershiptype/update"
+description: "Update an existing membership type in your organization"
+---
+
+This endpoint allows you to modify an existing membership type's properties, pricing, and restrictions.
+
+## Body
+
+<ParamField body="Id" type="integer" required>
+  The ID of the membership type to update
+</ParamField>
+
+<ParamField body="Name" type="string" required>
+  Name of the membership type (max 250 characters)
+</ParamField>
+
+<ParamField body="Description" type="string" optional>
+  Detailed description of the membership type (max 4000 characters)
+</ParamField>
+
+<ParamField body="ShortCode" type="string" optional>
+  Short identifier code (max 4 characters)
+</ParamField>
+
+<ParamField body="IsActive" type="boolean" optional>
+  Whether the membership type is currently active
+</ParamField>
+
+<ParamField body="OrderIndex" type="integer" optional>
+  Display order index for sorting
+</ParamField>
+
+<ParamField body="IsPaymentRequired" type="boolean" optional>
+  Whether payment is required for this membership type
+</ParamField>
+
+<ParamField body="MembershipPurchaseStartDate" type="string" optional>
+  Start date when this membership can be purchased (ISO 8601 format)
+</ParamField>
+
+<ParamField body="MembershipPurchaseEndDate" type="string" optional>
+  End date when this membership can be purchased (ISO 8601 format)
+</ParamField>
+
+<ParamField body="IsRestrictByAge" type="boolean" optional>
+  Whether this membership has age restrictions
+</ParamField>
+
+<ParamField body="AllowMinAge" type="integer" optional>
+  Minimum allowed age (if age restricted)
+</ParamField>
+
+<ParamField body="AllowMaxAge" type="integer" optional>
+  Maximum allowed age (if age restricted)
+</ParamField>
+
+<ParamField body="InitiationPrice" type="number" optional>
+  One-time initiation fee
+</ParamField>
+
+<ParamField body="MonthlyMembershipPrice" type="number" optional>
+  Monthly membership price
+</ParamField>
+
+<ParamField body="AnnualMembershipPrice" type="number" optional>
+  Annual membership price
+</ParamField>
+
+## Response
+
+<ResponseField name="ErrorMessage" type="string">
+  Error message if the request failed, null on success
+</ResponseField>
+
+<ResponseField name="Data" type="object">
+  The updated membership type object with all properties
+</ResponseField>
+
+<ResponseField name="IsSuccessStatusCode" type="boolean">
+  Whether the API request was successful
+</ResponseField>
+
+## Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X PUT "https://api.courtreserve.com/api/v1/membershiptype/update" \
+  -H "Authorization: Basic {credentials}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "Id": 123,
+    "Name": "Premium Annual Plus",
+    "Description": "Enhanced premium membership with additional benefits",
+    "IsActive": true,
+    "AnnualMembershipPrice": 1500.00,
+    "MonthlyMembershipPrice": 140.00
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  "https://api.courtreserve.com/api/v1/membershiptype/update",
+  {
+    method: "PUT",
+    headers: {
+      Authorization: `Basic ${credentials}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      Id: 123,
+      Name: "Premium Annual Plus",
+      Description: "Enhanced premium membership with additional benefits",
+      IsActive: true,
+      AnnualMembershipPrice: 1500.0,
+      MonthlyMembershipPrice: 140.0,
+    }),
+  }
+);
+
+const data = await response.json();
+
+if (data.IsSuccessStatusCode) {
+  console.log("Membership type updated:", data.Data);
+} else {
+  console.error("Error:", data.ErrorMessage);
+}
+```
+
+```python Python
+data = {
+    "Id": 123,
+    "Name": "Premium Annual Plus",
+    "Description": "Enhanced premium membership with additional benefits",
+    "IsActive": True,
+    "AnnualMembershipPrice": 1500.00,
+    "MonthlyMembershipPrice": 140.00
+}
+
+response = requests.put(
+    'https://api.courtreserve.com/api/v1/membershiptype/update',
+    headers={
+        'Authorization': f'Basic {credentials}',
+        'Content-Type': 'application/json'
+    },
+    json=data
+)
+
+result = response.json()
+
+if result['IsSuccessStatusCode']:
+    print("Membership type updated:", result['Data'])
+else:
+    print("Error:", result['ErrorMessage'])
+```
+
+</CodeGroup>
+
+## Common Use Cases
+
+### Update Pricing Only
+
+```javascript
+const priceUpdate = {
+  Id: 123,
+  Name: "Existing Name", // Name is required
+  MonthlyMembershipPrice: 150.0,
+  AnnualMembershipPrice: 1600.0,
+};
+```
+
+### Activate/Deactivate Membership Type
+
+```javascript
+const statusUpdate = {
+  Id: 123,
+  Name: "Existing Name",
+  IsActive: false, // Deactivate the membership type
+};
+```
+
+### Update Age Restrictions
+
+```javascript
+const ageUpdate = {
+  Id: 123,
+  Name: "Senior Membership",
+  IsRestrictByAge: true,
+  AllowMinAge: 65,
+  AllowMaxAge: null, // No upper age limit
+};
+```
+
+## Related Endpoints
+
+- [Get Membership Types](/api-reference/membership-types/get-membership-types) - List all membership types
+- [Create Membership Type](/api-reference/membership-types/create-membership-type) - Create a new membership type
+- [Delete Membership Type](/api-reference/membership-types/delete-membership-type) - Remove a membership type

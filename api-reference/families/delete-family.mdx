@@ -1,0 +1,396 @@
+---
+title: "Delete Family"
+api: "DELETE https://api.courtreserve.com/api/v1/family/delete"
+description: "Delete a family and optionally remove associated reservations"
+---
+
+This endpoint allows you to delete a family account. You can optionally choose to remove all upcoming reservations and events associated with family members.
+
+<Warning>
+  This action is permanent and cannot be undone. All members within the family
+  will also be affected.
+</Warning>
+
+## Query Parameters
+
+<ParamField query="organizationMemberFamilyId" type="integer" required>
+  The ID of the family to delete
+</ParamField>
+
+<ParamField query="removeUpcomingReservations" type="boolean" default="true">
+  Whether to delete upcoming reservations and events for family members
+</ParamField>
+
+## Response
+
+<ResponseField name="ErrorMessage" type="string">
+  Error message if the request failed, null on success
+</ResponseField>
+
+<ResponseField name="Data" type="string">
+  Success message
+</ResponseField>
+
+<ResponseField name="IsSuccessStatusCode" type="boolean">
+  Whether the API request was successful
+</ResponseField>
+
+## Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X DELETE "https://api.courtreserve.com/api/v1/family/delete?organizationMemberFamilyId=12345&removeUpcomingReservations=true" \
+  -H "Authorization: Basic {credentials}"
+```
+
+```javascript JavaScript
+const familyId = 12345;
+const removeReservations = true;
+
+const response = await fetch(
+  `https://api.courtreserve.com/api/v1/family/delete?organizationMemberFamilyId=${familyId}&removeUpcomingReservations=${removeReservations}`,
+  {
+    method: "DELETE",
+    headers: {
+      Authorization: `Basic ${credentials}`,
+    },
+  }
+);
+
+const data = await response.json();
+
+if (data.IsSuccessStatusCode) {
+  console.log("Family deleted successfully:", data.Data);
+} else {
+  console.error("Error:", data.ErrorMessage);
+}
+```
+
+```python Python
+import requests
+
+family_id = 12345
+remove_reservations = True
+
+response = requests.delete(
+    'https://api.courtreserve.com/api/v1/family/delete',
+    headers={'Authorization': f'Basic {credentials}'},
+    params={
+        'organizationMemberFamilyId': family_id,
+        'removeUpcomingReservations': remove_reservations
+    }
+)
+
+data = response.json()
+
+if data['IsSuccessStatusCode']:
+    print("Family deleted successfully:", data['Data'])
+else:
+    print("Error:", data['ErrorMessage'])
+```
+
+</CodeGroup>
+
+### Response Example
+
+```json
+{
+  "ErrorMessage": null,
+  "Data": "Family deleted successfully",
+  "IsSuccessStatusCode": true
+}
+```
+
+## Use Cases
+
+### Safe Family Deletion with Confirmation
+
+```javascript
+async function deleteFamilyWithConfirmation(
+  familyId,
+  preserveReservations = false
+) {
+  // First, get family details for confirmation
+  const familyResponse = await fetch(
+    `https://api.courtreserve.com/api/v1/family/get?organizationMemberFamilyId=${familyId}`,
+    {
+      headers: { Authorization: `Basic ${credentials}` },
+    }
+  );
+
+  const familyData = await familyResponse.json();
+
+  if (!familyData.IsSuccessStatusCode) {
+    throw new Error("Family not found");
+  }
+
+  const family = familyData.Data[0];
+
+  // Confirm deletion
+  const confirmed = confirm(
+    `Are you sure you want to delete "${family.FamilyName}"? This action cannot be undone.`
+  );
+
+  if (!confirmed) {
+    return { cancelled: true };
+  }
+
+  // Proceed with deletion
+  const deleteResponse = await fetch(
+    `https://api.courtreserve.com/api/v1/family/delete?organizationMemberFamilyId=${familyId}&removeUpcomingReservations=${!preserveReservations}`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Basic ${credentials}` },
+    }
+  );
+
+  const result = await deleteResponse.json();
+
+  if (result.IsSuccessStatusCode) {
+    return {
+      success: true,
+      message: result.Data,
+      familyName: family.FamilyName,
+    };
+  } else {
+    throw new Error(result.ErrorMessage);
+  }
+}
+
+// Usage
+try {
+  const result = await deleteFamilyWithConfirmation(12345);
+  if (result.cancelled) {
+    console.log("Deletion cancelled by user");
+  } else {
+    console.log(`Family "${result.familyName}" deleted successfully`);
+  }
+} catch (error) {
+  console.error("Deletion failed:", error.message);
+}
+```
+
+### Bulk Family Deletion
+
+```javascript
+async function bulkDeleteFamilies(familyIds, options = {}) {
+  const {
+    removeReservations = true,
+    confirmEach = true,
+    batchSize = 5,
+  } = options;
+
+  const results = [];
+
+  // Process in batches to respect rate limits
+  for (let i = 0; i < familyIds.length; i += batchSize) {
+    const batch = familyIds.slice(i, i + batchSize);
+
+    const batchPromises = batch.map(async (familyId) => {
+      try {
+        if (confirmEach) {
+          // Get family name for confirmation
+          const familyResponse = await fetch(
+            `https://api.courtreserve.com/api/v1/family/get?organizationMemberFamilyId=${familyId}`,
+            { headers: { Authorization: `Basic ${credentials}` } }
+          );
+
+          const familyData = await familyResponse.json();
+          if (familyData.IsSuccessStatusCode) {
+            const familyName =
+              familyData.Data[0]?.FamilyName || `Family ${familyId}`;
+            console.log(`Deleting: ${familyName}`);
+          }
+        }
+
+        const response = await fetch(
+          `https://api.courtreserve.com/api/v1/family/delete?organizationMemberFamilyId=${familyId}&removeUpcomingReservations=${removeReservations}`,
+          {
+            method: "DELETE",
+            headers: { Authorization: `Basic ${credentials}` },
+          }
+        );
+
+        const data = await response.json();
+
+        return {
+          familyId,
+          success: data.IsSuccessStatusCode,
+          message: data.IsSuccessStatusCode ? data.Data : data.ErrorMessage,
+        };
+      } catch (error) {
+        return {
+          familyId,
+          success: false,
+          message: error.message,
+        };
+      }
+    });
+
+    const batchResults = await Promise.all(batchPromises);
+    results.push(...batchResults);
+
+    // Delay between batches to respect rate limits
+    if (i + batchSize < familyIds.length) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+  }
+
+  return {
+    total: familyIds.length,
+    successful: results.filter((r) => r.success).length,
+    failed: results.filter((r) => !r.success).length,
+    results,
+  };
+}
+
+// Usage
+const familyIdsToDelete = [12345, 12346, 12347];
+const deletionResults = await bulkDeleteFamilies(familyIdsToDelete, {
+  removeReservations: true,
+  confirmEach: false,
+  batchSize: 3,
+});
+
+console.log(
+  `Deleted ${deletionResults.successful}/${deletionResults.total} families`
+);
+if (deletionResults.failed > 0) {
+  console.log(
+    "Failed deletions:",
+    deletionResults.results.filter((r) => !r.success)
+  );
+}
+```
+
+### Archive Before Delete
+
+```javascript
+async function archiveAndDeleteFamily(familyId, archiveLocation) {
+  try {
+    // 1. Get full family data including members
+    const familyResponse = await fetch(
+      `https://api.courtreserve.com/api/v1/family/get?organizationMemberFamilyId=${familyId}`,
+      { headers: { Authorization: `Basic ${credentials}` } }
+    );
+
+    const familyData = await familyResponse.json();
+    if (!familyData.IsSuccessStatusCode) {
+      throw new Error("Family not found");
+    }
+
+    // 2. Get all family members
+    const membersResponse = await fetch(
+      `https://api.courtreserve.com/api/v1/member/get?organizationMemberFamilyId=${familyId}`,
+      { headers: { Authorization: `Basic ${credentials}` } }
+    );
+
+    const membersData = await membersResponse.json();
+
+    // 3. Create archive record
+    const archiveData = {
+      family: familyData.Data[0],
+      members: membersData.IsSuccessStatusCode ? membersData.Data.Members : [],
+      deletedAt: new Date().toISOString(),
+      deletedBy: "API",
+    };
+
+    // Save to your archive system (implement based on your needs)
+    await saveToArchive(archiveLocation, familyId, archiveData);
+
+    // 4. Delete the family
+    const deleteResponse = await fetch(
+      `https://api.courtreserve.com/api/v1/family/delete?organizationMemberFamilyId=${familyId}&removeUpcomingReservations=true`,
+      {
+        method: "DELETE",
+        headers: { Authorization: `Basic ${credentials}` },
+      }
+    );
+
+    const deleteResult = await deleteResponse.json();
+
+    if (deleteResult.IsSuccessStatusCode) {
+      return {
+        success: true,
+        archived: true,
+        message: deleteResult.Data,
+      };
+    } else {
+      throw new Error(deleteResult.ErrorMessage);
+    }
+  } catch (error) {
+    console.error("Archive and delete failed:", error.message);
+    throw error;
+  }
+}
+
+async function saveToArchive(location, familyId, data) {
+  // Implement your archive strategy here
+  // Examples: Save to file, database, cloud storage, etc.
+  console.log(`Archiving family ${familyId} to ${location}`);
+  // Your implementation here
+}
+```
+
+## Error Handling
+
+Common error scenarios:
+
+- **Family not found**: When `organizationMemberFamilyId` doesn't exist
+- **Active reservations**: When family has active reservations and `removeUpcomingReservations` is false
+- **Permission denied**: When user doesn't have deletion rights
+- **Database constraints**: When family has dependencies that prevent deletion
+
+```javascript
+async function safeDeleteFamily(familyId, removeReservations = true) {
+  try {
+    const response = await fetch(
+      `https://api.courtreserve.com/api/v1/family/delete?organizationMemberFamilyId=${familyId}&removeUpcomingReservations=${removeReservations}`,
+      {
+        method: "DELETE",
+        headers: { Authorization: `Basic ${credentials}` },
+      }
+    );
+
+    if (response.status === 429) {
+      const retryAfter = response.headers.get("Retry-After");
+      throw new Error(`Rate limited. Retry after ${retryAfter} seconds`);
+    }
+
+    const data = await response.json();
+
+    if (!data.IsSuccessStatusCode) {
+      if (data.ErrorMessage.includes("not found")) {
+        throw new Error("Family not found");
+      } else if (data.ErrorMessage.includes("reservation")) {
+        throw new Error("Cannot delete family with active reservations");
+      } else if (data.ErrorMessage.includes("permission")) {
+        throw new Error("Permission denied");
+      } else {
+        throw new Error(data.ErrorMessage);
+      }
+    }
+
+    return data.Data;
+  } catch (error) {
+    console.error("Family deletion failed:", error.message);
+    throw error;
+  }
+}
+```
+
+<Warning>
+  **Important Considerations:** - This operation permanently deletes the family
+  and cannot be undone - All members within the family will also be affected -
+  Consider archiving family data before deletion - When
+  `removeUpcomingReservations` is true, all future reservations for family
+  members will be cancelled
+</Warning>
+
+## Related Endpoints
+
+- [Get Families](/api-reference/families/get-families) - Retrieve family information
+- [Create Family](/api-reference/families/create-family) - Create a new family
+- [Update Family](/api-reference/families/update-family) - Modify family details
+- [Get Members](/api-reference/members/get-members) - View family members

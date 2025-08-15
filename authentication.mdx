@@ -1,0 +1,486 @@
+---
+title: "Authentication"
+description: "Learn how to authenticate with the Court Reserve API"
+---
+
+## Overview
+
+The Court Reserve API uses **HTTP Basic Authentication** for all requests. This method is simple, secure when used over HTTPS, and widely supported across programming languages and tools.
+
+## Getting Your Credentials
+
+To access the Court Reserve API, you need:
+
+1. **Username**: Your organization's API username (format: `Org_XXXXX`)
+2. **Password**: Your organization's API password (a long alphanumeric string)
+
+### How to Find Your Credentials
+
+<Steps>
+  <Step title="Access Your Court Reserve Dashboard">
+    Log into your Court Reserve admin dashboard at your organization's URL.
+  </Step>
+
+{" "}
+<Step title="Navigate to API Settings">
+  Go to **Settings → Additional Features → Integrations** to access the API
+  configuration.
+</Step>
+
+{" "}
+<Step title="View API Credentials">
+  In the API section, you'll see your credentials displayed: - **Username**:
+  Shows as `Org_16124` (your org ID will be different) - **Password**: A long
+  string like `16124_def63b7a-620e-466a-8df2-981fe33bec42` - Use the **COPY**
+  buttons to safely copy each credential
+</Step>
+
+  <Step title="Regenerate if Needed">
+    Use the **REGENERATE** button to create new credentials if your current ones are compromised.
+  </Step>
+</Steps>
+
+<Warning>
+  **Security Note**: Never share these credentials or commit them to version
+  control. Treat them like passwords and store them securely using environment
+  variables.
+</Warning>
+
+<Info>
+  API access requires **Scale or Enterprise subscription plans**. If you don't
+  see the API section in your settings, contact Customer Success to enable API
+  access.
+</Info>
+
+## How Basic Authentication Works
+
+HTTP Basic Authentication works by encoding your username and password in a specific format:
+
+1. Combine username and password with a colon: `username:password`
+2. Encode the string using Base64
+3. Add the result to the `Authorization` header: `Basic {base64_string}`
+
+## Implementation Examples
+
+<CodeGroup>
+
+```bash cURL
+# Method 1: Using environment variables (RECOMMENDED)
+export CR_USERNAME="Org_16124"
+export CR_PASSWORD="16124_def63b7a-620e-466a-8df2-981fe33bec42"
+
+curl -X GET "https://api.courtreserve.com/api/v1/membershiptype/get" \
+  -u "$CR_USERNAME:$CR_PASSWORD" \
+  -H "Content-Type: application/json"
+
+# Method 2: Manual base64 encoding
+CREDENTIALS=$(echo -n "$CR_USERNAME:$CR_PASSWORD" | base64)
+curl -X GET "https://api.courtreserve.com/api/v1/membershiptype/get" \
+  -H "Authorization: Basic $CREDENTIALS" \
+  -H "Content-Type: application/json"
+
+# Method 3: Direct credentials (NOT recommended for production)
+curl -X GET "https://api.courtreserve.com/api/v1/membershiptype/get" \
+  -u "Org_16124:16124_def63b7a-620e-466a-8df2-981fe33bec42" \
+  -H "Content-Type: application/json"
+```
+
+```javascript JavaScript
+// RECOMMENDED: Using environment variables
+const username = process.env.CR_USERNAME; // e.g., "Org_16124"
+const password = process.env.CR_PASSWORD; // e.g., "16124_def63b7a-620e-466a-8df2-981fe33bec42"
+
+// Method 1: Browser - Using btoa() to encode credentials
+const credentials = btoa(`${username}:${password}`);
+const response = await fetch(
+  "https://api.courtreserve.com/api/v1/membershiptype/get",
+  {
+    method: "GET",
+    headers: {
+      Authorization: `Basic ${credentials}`,
+      "Content-Type": "application/json",
+    },
+  }
+);
+
+// Method 2: Node.js - Using Buffer for encoding
+const auth = Buffer.from(`${username}:${password}`).toString("base64");
+const response2 = await fetch(
+  "https://api.courtreserve.com/api/v1/membershiptype/get",
+  {
+    method: "GET",
+    headers: {
+      Authorization: `Basic ${auth}`,
+      "Content-Type": "application/json",
+    },
+  }
+);
+
+// Handle the response
+const data = await response.json();
+if (data.IsSuccessStatusCode) {
+  console.log("Success:", data.Data);
+} else {
+  console.error("API Error:", data.ErrorMessage);
+}
+```
+
+```python Python
+import requests
+import base64
+import os
+
+# RECOMMENDED: Using environment variables
+username = os.getenv('CR_USERNAME')  # e.g., "Org_16124"
+password = os.getenv('CR_PASSWORD')  # e.g., "16124_def63b7a-620e-466a-8df2-981fe33bec42"
+
+# Method 1: Using requests built-in auth (RECOMMENDED)
+response = requests.get(
+    'https://api.courtreserve.com/api/v1/membershiptype/get',
+    auth=(username, password),
+    headers={'Content-Type': 'application/json'}
+)
+
+# Method 2: Manual base64 encoding
+credentials = base64.b64encode(f"{username}:{password}".encode()).decode()
+response2 = requests.get(
+    'https://api.courtreserve.com/api/v1/membershiptype/get',
+    headers={
+        'Authorization': f'Basic {credentials}',
+        'Content-Type': 'application/json'
+    }
+)
+
+# Handle the response
+data = response.json()
+if data['IsSuccessStatusCode']:
+    print("Success:", data['Data'])
+else:
+    print("API Error:", data['ErrorMessage'])
+```
+
+```php PHP
+<?php
+// RECOMMENDED: Using environment variables
+$username = $_ENV['CR_USERNAME']; // e.g., "Org_16124"
+$password = $_ENV['CR_PASSWORD']; // e.g., "16124_def63b7a-620e-466a-8df2-981fe33bec42"
+
+// Method 1: Using cURL with CURLOPT_USERPWD
+$curl = curl_init();
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://api.courtreserve.com/api/v1/membershiptype/get',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_USERPWD => $username . ':' . $password,
+    CURLOPT_HTTPHEADER => [
+        'Content-Type: application/json'
+    ],
+]);
+
+$response = curl_exec($curl);
+curl_close($curl);
+
+// Method 2: Manual Authorization header
+$credentials = base64_encode($username . ':' . $password);
+$curl2 = curl_init();
+curl_setopt_array($curl2, [
+    CURLOPT_URL => 'https://api.courtreserve.com/api/v1/membershiptype/get',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        'Authorization: Basic ' . $credentials,
+        'Content-Type: application/json'
+    ],
+]);
+
+$response2 = curl_exec($curl2);
+curl_close($curl2);
+?>
+```
+
+```csharp C#
+using System;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
+
+public class CourtReserveClient
+{
+    private readonly HttpClient _httpClient;
+    private readonly string _baseUrl = "https://api.courtreserve.com";
+
+    public CourtReserveClient(string username, string password)
+    {
+        _httpClient = new HttpClient();
+
+        // Encode credentials
+        var credentials = Convert.ToBase64String(
+            Encoding.ASCII.GetBytes($"{username}:{password}")
+        );
+
+        // Set default headers
+        _httpClient.DefaultRequestHeaders.Add("Authorization", $"Basic {credentials}");
+        _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
+    }
+
+    public async Task<string> GetMembershipTypesAsync()
+    {
+        var response = await _httpClient.GetAsync($"{_baseUrl}/api/v1/membershiptype/get");
+        return await response.Content.ReadAsStringAsync();
+    }
+}
+
+// Usage
+var client = new CourtReserveClient("YOUR_USERNAME", "YOUR_PASSWORD");
+var membershipTypes = await client.GetMembershipTypesAsync();
+```
+
+```java Java
+import java.io.IOException;
+import java.util.Base64;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+
+public class CourtReserveClient {
+    private final OkHttpClient client;
+    private final String baseUrl = "https://api.courtreserve.com";
+    private final String authHeader;
+
+    public CourtReserveClient(String username, String password) {
+        this.client = new OkHttpClient();
+
+        // Encode credentials
+        String credentials = username + ":" + password;
+        this.authHeader = "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes());
+    }
+
+    public String getMembershipTypes() throws IOException {
+        Request request = new Request.Builder()
+            .url(baseUrl + "/api/v1/membershiptype/get")
+            .addHeader("Authorization", authHeader)
+            .addHeader("Content-Type", "application/json")
+            .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            return response.body().string();
+        }
+    }
+}
+
+// Usage
+CourtReserveClient client = new CourtReserveClient("YOUR_USERNAME", "YOUR_PASSWORD");
+String membershipTypes = client.getMembershipTypes();
+```
+
+</CodeGroup>
+
+## Security Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use Environment Variables" icon="shield-check">
+    Never hardcode credentials in your source code. Use environment variables or secure configuration files.
+
+    **Command Line:**
+    ```bash
+    export CR_USERNAME="Org_16124"
+    export CR_PASSWORD="16124_def63b7a-620e-466a-8df2-981fe33bec42"
+    ```
+
+    **.env file (for development):**
+    ```bash
+    CR_USERNAME=Org_16124
+    CR_PASSWORD=16124_def63b7a-620e-466a-8df2-981fe33bec42
+    ```
+
+    **Node.js usage:**
+    ```javascript
+    require('dotenv').config();
+    const username = process.env.CR_USERNAME;
+    const password = process.env.CR_PASSWORD;
+    ```
+
+  </Card>
+
+{" "}
+
+<Card title="HTTPS Only" icon="lock">
+  Always use HTTPS when making API calls. The Court Reserve API enforces HTTPS
+  for all requests.
+</Card>
+
+{" "}
+
+<Card title="Rotate Credentials" icon="rotate">
+  Regularly rotate your API credentials and update all applications that use
+  them.
+</Card>
+
+  <Card title="Limit Scope" icon="user-shield">
+    Only use API credentials in server-side applications. Never expose them in client-side code or mobile apps.
+  </Card>
+</CardGroup>
+
+## Testing Authentication
+
+You can quickly test your authentication setup:
+
+<Tabs>
+  <Tab title="Command Line">
+    ```bash
+    # Test with cURL - replace with your actual credentials
+    curl -u "Org_16124:16124_def63b7a-620e-466a-8df2-981fe33bec42" \
+         -H "Content-Type: application/json" \
+         "https://api.courtreserve.com/api/v1/membershiptype/get"
+
+    # Or using environment variables (recommended)
+    export CR_USERNAME="Org_16124"
+    export CR_PASSWORD="16124_def63b7a-620e-466a-8df2-981fe33bec42"
+    curl -u "$CR_USERNAME:$CR_PASSWORD" \
+         -H "Content-Type: application/json" \
+         "https://api.courtreserve.com/api/v1/membershiptype/get"
+    ```
+
+  </Tab>
+
+  <Tab title="API Playground">
+    Use the built-in API playground in this documentation:
+
+    1. Navigate to any [API endpoint](/api-reference/membership-types/get-membership-types)
+    2. Click the "Authorize" button in the playground
+    3. Enter your credentials:
+       - **Username**: `Org_16124` (use your actual org ID)
+       - **Password**: `16124_def63b7a-620e-466a-8df2-981fe33bec42` (use your actual password)
+    4. Click "Authorize" to save credentials
+    5. Try any endpoint directly in the browser!
+
+  </Tab>
+
+  <Tab title="Online Tool">
+    Use an API testing tool like [Postman](https://postman.com) or [Insomnia](https://insomnia.rest):
+
+    1. Create a new request to: `https://api.courtreserve.com/api/v1/membershiptype/get`
+    2. Set the method to `GET`
+    3. In the Auth tab, select "Basic Auth"
+    4. Enter your username and password
+    5. Send the request
+
+  </Tab>
+</Tabs>
+
+### Expected Response
+
+A successful authentication will return:
+
+```json
+{
+  "ErrorMessage": null,
+  "Data": [
+    {
+      "Id": 1,
+      "Name": "Adult Membership",
+      "IsActive": true
+      // ... more fields
+    }
+  ],
+  "IsSuccessStatusCode": true
+}
+```
+
+### Authentication Errors
+
+If authentication fails, you'll receive:
+
+```json
+{
+  "ErrorMessage": "Invalid credentials or unauthorized access",
+  "Data": null,
+  "IsSuccessStatusCode": false
+}
+```
+
+## Common Issues
+
+<AccordionGroup>
+  <Accordion title="401 Unauthorized Error">
+    **Possible causes:**
+    - Incorrect username or password
+    - Credentials not properly base64 encoded
+    - Missing `Authorization` header
+
+    **Solutions:**
+    - Double-check your credentials with your admin
+    - Verify the base64 encoding is correct
+    - Ensure the header format is: `Authorization: Basic {encoded_credentials}`
+
+  </Accordion>
+
+  <Accordion title="Base64 Encoding Issues">
+    **Symptoms:**
+    - Authentication works in some tools but not others
+    - Intermittent authentication failures
+
+    **Solutions:**
+    - Ensure you're encoding the string `username:password` (with colon)
+    - Use UTF-8 encoding for the string before base64 encoding
+    - Test with different encoding libraries if needed
+
+  </Accordion>
+
+  <Accordion title="Special Characters in Credentials">
+    **Problem:**
+    If your username or password contains special characters (especially colons), basic auth may not work as expected.
+
+    **Solution:**
+    Contact your Court Reserve administrator to update credentials without special characters.
+
+  </Accordion>
+</AccordionGroup>
+
+## Rate Limiting with Authentication
+
+### Current Rate Limits
+
+- **60 requests per minute per API key**
+- Applied to both Organization and Enterprise APIs
+- Calculated on a rolling window basis
+
+### Rate Limit Headers
+
+All API responses include rate limiting information:
+
+```http
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 59
+X-RateLimit-Reset: 1640995200
+Retry-After: 30
+```
+
+### Handling Rate Limits
+
+When you exceed the rate limit, the API returns:
+
+- **HTTP Status**: `429 Too Many Requests`
+- **Retry-After Header**: Number of seconds to wait before retrying
+
+```javascript
+if (response.status === 429) {
+  const retryAfter = response.headers.get("Retry-After");
+  console.log(`Rate limited. Retry after ${retryAfter} seconds`);
+
+  // Wait before retrying
+  await new Promise((resolve) => setTimeout(resolve, retryAfter * 1000));
+}
+```
+
+<Tip>
+  Monitor these headers in your applications to avoid hitting rate limits.
+  Consider implementing exponential backoff for retries.
+</Tip>
+
+## Next Steps
+
+Now that you understand authentication:
+
+1. [Make your first API call](/quickstart) using your credentials
+2. Explore the [API Reference](/api-reference/introduction) to see all available endpoints
+3. Learn about [Error Handling](/essentials/error-handling) patterns
+4. Review [Common Patterns](/essentials/common-patterns) for best practices

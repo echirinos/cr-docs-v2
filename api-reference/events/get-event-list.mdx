@@ -1,0 +1,621 @@
+---
+title: "Get Event List"
+api: "GET https://api.courtreserve.com/api/v1/eventcalendar/eventlist"
+description: "Retrieve events with filtering, pricing, and registration information"
+---
+
+This endpoint returns a comprehensive list of events with optional filtering by member, date range, category, and additional details like pricing and registration data.
+
+## Query Parameters
+
+<ParamField query="orgMemberId" type="integer">
+  Filter events for a specific organization member
+</ParamField>
+
+<ParamField query="startDate" type="string">
+  Start date for event filtering (YYYY-MM-DD format)
+</ParamField>
+
+<ParamField query="endDate" type="string">
+  End date for event filtering (YYYY-MM-DD format)
+</ParamField>
+
+<ParamField query="categoryId" type="integer">
+  Filter events by category ID
+</ParamField>
+
+<ParamField
+  query="includeRegisteredPlayersCount"
+  type="boolean"
+  default="false"
+>
+  Include registration count in response
+</ParamField>
+
+<ParamField query="includePriceInfo" type="boolean" default="false">
+  Include pricing information in response
+</ParamField>
+
+<ParamField query="includeRatingRestrictions" type="boolean" default="false">
+  Include skill rating restrictions
+</ParamField>
+
+<ParamField query="includeTags" type="boolean" default="false">
+  Include event tags in response
+</ParamField>
+
+<ParamField query="eventFilterName" type="string">
+  Filter by event filter name
+</ParamField>
+
+<ParamField query="eventFilterId" type="integer">
+  Filter by event filter ID
+</ParamField>
+
+<ParamField query="tagNames" type="string">
+  Comma-separated list of tag names to filter by
+</ParamField>
+
+<ParamField query="tagIds" type="string">
+  Comma-separated list of tag IDs to filter by
+</ParamField>
+
+<ParamField query="categoryIds" type="string">
+  Comma-separated list of category IDs to filter by
+</ParamField>
+
+## Response
+
+<ResponseField name="ErrorMessage" type="string">
+  Error message if the request failed, null on success
+</ResponseField>
+
+<ResponseField name="Data" type="array">
+  Array of event objects
+
+  <Expandable title="Event Object">
+    <ResponseField name="EventId" type="integer">
+      Unique identifier for the event
+    </ResponseField>
+
+    <ResponseField name="EventName" type="string">
+      Name of the event
+    </ResponseField>
+
+    <ResponseField name="EventCategoryId" type="integer">
+      ID of the event category
+    </ResponseField>
+
+    <ResponseField name="EventCategoryName" type="string">
+      Name of the event category
+    </ResponseField>
+
+    <ResponseField name="StartDateTime" type="string">
+      Event start date and time
+    </ResponseField>
+
+    <ResponseField name="EndDateTime" type="string">
+      Event end date and time
+    </ResponseField>
+
+    <ResponseField name="ReservationId" type="integer">
+      Associated reservation ID
+    </ResponseField>
+
+    <ResponseField name="BackgroundColor" type="string">
+      Event background color
+    </ResponseField>
+
+    <ResponseField name="TextColor" type="string">
+      Event text color
+    </ResponseField>
+
+    <ResponseField name="IsRegistered" type="boolean">
+      Whether the member is registered for this event
+    </ResponseField>
+
+    <ResponseField name="SsoUrl" type="string">
+      Single sign-on URL for the event
+    </ResponseField>
+
+    <ResponseField name="ImageUrl" type="string">
+      Event image URL
+    </ResponseField>
+
+    <ResponseField name="MaxRegistrants" type="integer">
+      Maximum number of registrants allowed
+    </ResponseField>
+
+    <ResponseField name="RegisteredCount" type="integer">
+      Current number of registered participants (if included)
+    </ResponseField>
+
+    <ResponseField name="PriceInfo" type="array">
+      Pricing information by membership type (if included)
+    </ResponseField>
+
+    <ResponseField name="RatingRestrictions" type="array">
+      Skill rating restrictions (if included)
+    </ResponseField>
+
+    <ResponseField name="TagsInfo" type="array">
+      Event tags (if included)
+    </ResponseField>
+
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="IsSuccessStatusCode" type="boolean">
+  Whether the API request was successful
+</ResponseField>
+
+## Example
+
+<CodeGroup>
+
+```bash cURL
+# Get all events
+curl -X GET "https://api.courtreserve.com/api/v1/eventcalendar/eventlist" \
+  -H "Authorization: Basic {credentials}"
+
+# Get events with pricing and registration info
+curl -X GET "https://api.courtreserve.com/api/v1/eventcalendar/eventlist?includePriceInfo=true&includeRegisteredPlayersCount=true" \
+  -H "Authorization: Basic {credentials}"
+
+# Get events for specific date range and category
+curl -X GET "https://api.courtreserve.com/api/v1/eventcalendar/eventlist?startDate=2024-01-01&endDate=2024-01-31&categoryId=1" \
+  -H "Authorization: Basic {credentials}"
+```
+
+```javascript JavaScript
+// Get events with full details
+const response = await fetch(
+  "https://api.courtreserve.com/api/v1/eventcalendar/eventlist?" +
+    "includePriceInfo=true&" +
+    "includeRegisteredPlayersCount=true&" +
+    "includeRatingRestrictions=true&" +
+    "includeTags=true",
+  {
+    headers: {
+      Authorization: `Basic ${credentials}`,
+    },
+  }
+);
+
+const data = await response.json();
+
+if (data.IsSuccessStatusCode) {
+  console.log(`Found ${data.Data.length} events`);
+
+  data.Data.forEach((event) => {
+    console.log(`Event: ${event.EventName}`);
+    console.log(`Category: ${event.EventCategoryName}`);
+    console.log(`Date: ${event.StartDateTime} - ${event.EndDateTime}`);
+
+    if (event.RegisteredCount !== undefined) {
+      console.log(
+        `Registration: ${event.RegisteredCount}/${event.MaxRegistrants}`
+      );
+    }
+
+    if (event.PriceInfo && event.PriceInfo.length > 0) {
+      console.log("Pricing:", event.PriceInfo);
+    }
+
+    console.log("---");
+  });
+} else {
+  console.error("Error:", data.ErrorMessage);
+}
+
+// Get events for specific member
+const memberEvents = await fetch(
+  "https://api.courtreserve.com/api/v1/eventcalendar/eventlist?orgMemberId=12345",
+  {
+    headers: { Authorization: `Basic ${credentials}` },
+  }
+);
+
+const memberData = await memberEvents.json();
+console.log("Member's events:", memberData.Data);
+```
+
+```python Python
+import requests
+from datetime import datetime, timedelta
+
+# Get events for next 30 days with full details
+start_date = datetime.now().strftime('%Y-%m-%d')
+end_date = (datetime.now() + timedelta(days=30)).strftime('%Y-%m-%d')
+
+response = requests.get(
+    'https://api.courtreserve.com/api/v1/eventcalendar/eventlist',
+    headers={'Authorization': f'Basic {credentials}'},
+    params={
+        'startDate': start_date,
+        'endDate': end_date,
+        'includePriceInfo': True,
+        'includeRegisteredPlayersCount': True,
+        'includeRatingRestrictions': True,
+        'includeTags': True
+    }
+)
+
+data = response.json()
+
+if data['IsSuccessStatusCode']:
+    events = data['Data']
+    print(f"Found {len(events)} events")
+
+    # Group by category
+    by_category = {}
+    for event in events:
+        category = event['EventCategoryName']
+        if category not in by_category:
+            by_category[category] = []
+        by_category[category].append(event)
+
+    for category, category_events in by_category.items():
+        print(f"\n{category}: {len(category_events)} events")
+        for event in category_events:
+            print(f"  - {event['EventName']} ({event['StartDateTime']})")
+            if event.get('RegisteredCount') is not None:
+                print(f"    Registered: {event['RegisteredCount']}/{event['MaxRegistrants']}")
+else:
+    print("Error:", data['ErrorMessage'])
+```
+
+</CodeGroup>
+
+### Response Example
+
+```json
+{
+  "ErrorMessage": null,
+  "Data": [
+    {
+      "EventId": 1001,
+      "EventName": "Tennis Clinic - Beginners",
+      "EventCategoryId": 1,
+      "EventCategoryName": "Tennis Lessons",
+      "StartDateTime": "2024-01-15T10:00:00",
+      "EndDateTime": "2024-01-15T11:30:00",
+      "ReservationId": 5001,
+      "BackgroundColor": "#4CAF50",
+      "TextColor": "#FFFFFF",
+      "IsRegistered": false,
+      "SsoUrl": "https://courtreserve.com/sso/event/1001",
+      "ImageUrl": "https://images.courtreserve.com/events/tennis-clinic.jpg",
+      "MaxRegistrants": 8,
+      "RegisteredCount": 5,
+      "PriceInfo": [
+        {
+          "MembershipTypeName": "Individual",
+          "DailyPrice": 25.0,
+          "EntireEventPrice": 25.0
+        },
+        {
+          "MembershipTypeName": "Family",
+          "DailyPrice": 20.0,
+          "EntireEventPrice": 20.0
+        }
+      ],
+      "RatingRestrictions": [
+        {
+          "CategoryName": "Tennis",
+          "SystemName": "NTRP",
+          "MinSingles": 0.0,
+          "MaxSingles": 3.5,
+          "MinDoubles": 0.0,
+          "MaxDoubles": 3.5,
+          "AllowedRatingNames": "Beginner, Intermediate"
+        }
+      ],
+      "TagsInfo": [
+        {
+          "Name": "Beginner Friendly",
+          "TextColor": "#FFFFFF",
+          "BackgroundColor": "#2196F3"
+        }
+      ]
+    }
+  ],
+  "IsSuccessStatusCode": true
+}
+```
+
+## Use Cases
+
+### Build Event Calendar
+
+```javascript
+async function getEventCalendarData(startDate, endDate, categoryFilter = null) {
+  const params = new URLSearchParams({
+    startDate: startDate,
+    endDate: endDate,
+    includePriceInfo: "true",
+    includeRegisteredPlayersCount: "true",
+    includeTags: "true",
+  });
+
+  if (categoryFilter) {
+    params.append("categoryId", categoryFilter);
+  }
+
+  const response = await fetch(
+    `https://api.courtreserve.com/api/v1/eventcalendar/eventlist?${params}`,
+    {
+      headers: { Authorization: `Basic ${credentials}` },
+    }
+  );
+
+  const data = await response.json();
+
+  if (data.IsSuccessStatusCode) {
+    // Transform for calendar component
+    return data.Data.map((event) => ({
+      id: event.EventId,
+      title: event.EventName,
+      start: event.StartDateTime,
+      end: event.EndDateTime,
+      category: event.EventCategoryName,
+      backgroundColor: event.BackgroundColor,
+      textColor: event.TextColor,
+      extendedProps: {
+        registrationInfo: `${event.RegisteredCount || 0}/${
+          event.MaxRegistrants
+        }`,
+        pricing: event.PriceInfo,
+        tags: event.TagsInfo,
+        isRegistered: event.IsRegistered,
+        ssoUrl: event.SsoUrl,
+        imageUrl: event.ImageUrl,
+      },
+    }));
+  } else {
+    throw new Error(data.ErrorMessage);
+  }
+}
+
+// Usage with FullCalendar
+const calendarEvents = await getEventCalendarData("2024-01-01", "2024-01-31");
+
+const calendar = new FullCalendar.Calendar(calendarEl, {
+  events: calendarEvents,
+  eventDidMount: function (info) {
+    // Add registration info tooltip
+    info.el.title = `${info.event.title}\n${info.event.extendedProps.registrationInfo}`;
+  },
+  eventClick: function (info) {
+    // Handle event click - show details, registration, etc.
+    showEventDetails(info.event);
+  },
+});
+```
+
+### Member Event Dashboard
+
+```javascript
+async function getMemberEventDashboard(memberId) {
+  const response = await fetch(
+    `https://api.courtreserve.com/api/v1/eventcalendar/eventlist?orgMemberId=${memberId}&includePriceInfo=true&includeRegisteredPlayersCount=true`,
+    {
+      headers: { Authorization: `Basic ${credentials}` },
+    }
+  );
+
+  const data = await response.json();
+
+  if (data.IsSuccessStatusCode) {
+    const events = data.Data;
+    const now = new Date();
+
+    return {
+      registered: events.filter((e) => e.IsRegistered),
+      upcoming: events.filter((e) => new Date(e.StartDateTime) > now),
+      past: events.filter((e) => new Date(e.StartDateTime) <= now),
+      byCategory: events.reduce((acc, event) => {
+        const category = event.EventCategoryName;
+        if (!acc[category]) acc[category] = [];
+        acc[category].push(event);
+        return acc;
+      }, {}),
+
+      // Quick stats
+      stats: {
+        totalEvents: events.length,
+        registeredCount: events.filter((e) => e.IsRegistered).length,
+        availableToJoin: events.filter(
+          (e) =>
+            !e.IsRegistered &&
+            new Date(e.StartDateTime) > now &&
+            (e.RegisteredCount || 0) < e.MaxRegistrants
+        ).length,
+      },
+    };
+  } else {
+    throw new Error(data.ErrorMessage);
+  }
+}
+
+// Usage
+const memberDashboard = await getMemberEventDashboard(12345);
+console.log("Member event stats:", memberDashboard.stats);
+console.log("Registered events:", memberDashboard.registered.length);
+console.log("Available events:", memberDashboard.stats.availableToJoin);
+```
+
+### Event Availability Checker
+
+```javascript
+async function checkEventAvailability(eventIds) {
+  // Get all events with registration counts
+  const response = await fetch(
+    "https://api.courtreserve.com/api/v1/eventcalendar/eventlist?includeRegisteredPlayersCount=true",
+    {
+      headers: { Authorization: `Basic ${credentials}` },
+    }
+  );
+
+  const data = await response.json();
+
+  if (data.IsSuccessStatusCode) {
+    const allEvents = data.Data;
+    const requestedEvents = allEvents.filter((event) =>
+      eventIds.includes(event.EventId)
+    );
+
+    return requestedEvents.map((event) => ({
+      eventId: event.EventId,
+      eventName: event.EventName,
+      startTime: event.StartDateTime,
+      maxRegistrants: event.MaxRegistrants,
+      registeredCount: event.RegisteredCount || 0,
+      spotsAvailable: event.MaxRegistrants - (event.RegisteredCount || 0),
+      isAvailable: (event.RegisteredCount || 0) < event.MaxRegistrants,
+      registrationStatus: event.IsRegistered ? "registered" : "not_registered",
+    }));
+  } else {
+    throw new Error(data.ErrorMessage);
+  }
+}
+
+// Usage
+const eventIds = [1001, 1002, 1003];
+const availability = await checkEventAvailability(eventIds);
+
+availability.forEach((event) => {
+  console.log(`${event.eventName}: ${event.spotsAvailable} spots available`);
+  if (!event.isAvailable) {
+    console.log(`  Event is full!`);
+  }
+});
+```
+
+### Advanced Event Filtering
+
+```javascript
+async function getFilteredEvents(filters) {
+  const {
+    startDate,
+    endDate,
+    categories = [],
+    tags = [],
+    minSpots = 0,
+    maxPrice = null,
+    skillLevel = null,
+    includeRegistered = true,
+  } = filters;
+
+  const params = new URLSearchParams({
+    includePriceInfo: "true",
+    includeRegisteredPlayersCount: "true",
+    includeRatingRestrictions: "true",
+    includeTags: "true",
+  });
+
+  if (startDate) params.append("startDate", startDate);
+  if (endDate) params.append("endDate", endDate);
+  if (categories.length) params.append("categoryIds", categories.join(","));
+  if (tags.length) params.append("tagIds", tags.join(","));
+
+  const response = await fetch(
+    `https://api.courtreserve.com/api/v1/eventcalendar/eventlist?${params}`,
+    {
+      headers: { Authorization: `Basic ${credentials}` },
+    }
+  );
+
+  const data = await response.json();
+
+  if (data.IsSuccessStatusCode) {
+    let events = data.Data;
+
+    // Apply client-side filters
+    if (!includeRegistered) {
+      events = events.filter((event) => !event.IsRegistered);
+    }
+
+    if (minSpots > 0) {
+      events = events.filter(
+        (event) =>
+          event.MaxRegistrants - (event.RegisteredCount || 0) >= minSpots
+      );
+    }
+
+    if (maxPrice !== null) {
+      events = events.filter((event) => {
+        if (!event.PriceInfo || event.PriceInfo.length === 0) return true;
+        return event.PriceInfo.some((price) => price.DailyPrice <= maxPrice);
+      });
+    }
+
+    if (skillLevel) {
+      events = events.filter((event) => {
+        if (!event.RatingRestrictions || event.RatingRestrictions.length === 0)
+          return true;
+        return event.RatingRestrictions.some(
+          (restriction) =>
+            skillLevel >= restriction.MinSingles &&
+            skillLevel <= restriction.MaxSingles
+        );
+      });
+    }
+
+    return events;
+  } else {
+    throw new Error(data.ErrorMessage);
+  }
+}
+
+// Usage
+const filteredEvents = await getFilteredEvents({
+  startDate: "2024-01-01",
+  endDate: "2024-01-31",
+  categories: [1, 2], // Tennis and Fitness
+  minSpots: 2,
+  maxPrice: 50,
+  skillLevel: 3.0,
+  includeRegistered: false,
+});
+
+console.log(`Found ${filteredEvents.length} events matching criteria`);
+```
+
+## Error Handling
+
+```javascript
+async function getEventsSafely(params = {}) {
+  try {
+    const urlParams = new URLSearchParams(params);
+    const response = await fetch(
+      `https://api.courtreserve.com/api/v1/eventcalendar/eventlist?${urlParams}`,
+      {
+        headers: { Authorization: `Basic ${credentials}` },
+      }
+    );
+
+    if (response.status === 429) {
+      const retryAfter = response.headers.get("Retry-After");
+      throw new Error(`Rate limited. Retry after ${retryAfter} seconds`);
+    }
+
+    const data = await response.json();
+
+    if (!data.IsSuccessStatusCode) {
+      throw new Error(data.ErrorMessage || "Failed to fetch events");
+    }
+
+    return data.Data;
+  } catch (error) {
+    console.error("Error fetching events:", error.message);
+    throw error;
+  }
+}
+```
+
+## Related Endpoints
+
+- [Get Event Categories](/api-reference/events/get-event-categories) - Retrieve event categories
+- [Get Public Events](/api-reference/public-events/get-event-list) - Public access to events
+- [Get Member Reservations](/api-reference/members/get-reservations) - Member's reservations and events

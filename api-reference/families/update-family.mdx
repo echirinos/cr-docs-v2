@@ -1,0 +1,275 @@
+---
+title: "Update Family"
+api: "PUT https://api.courtreserve.com/api/v1/family/update"
+description: "Update an existing family's information"
+---
+
+This endpoint allows you to modify the details of an existing family account, including the family name and number.
+
+## Request Body
+
+<ParamField body="data" type="object" required>
+  The family data to update
+
+  <Expandable title="Family Update Object">
+    <ParamField body="FamilyName" type="string" required>
+      The name of the family
+    </ParamField>
+
+    <ParamField body="OrganizationMemberFamilyId" type="integer" required>
+      The unique identifier of the family to update
+    </ParamField>
+
+    <ParamField body="FamilyNumber" type="string">
+      Custom family number/identifier
+    </ParamField>
+
+  </Expandable>
+</ParamField>
+
+## Response
+
+<ResponseField name="ErrorMessage" type="string">
+  Error message if the request failed, null on success
+</ResponseField>
+
+<ResponseField name="Data" type="string">
+  Success message
+</ResponseField>
+
+<ResponseField name="IsSuccessStatusCode" type="boolean">
+  Whether the API request was successful
+</ResponseField>
+
+## Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X PUT "https://api.courtreserve.com/api/v1/family/update" \
+  -H "Authorization: Basic {credentials}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "FamilyName": "Updated Smith Family",
+    "OrganizationMemberFamilyId": 12345,
+    "FamilyNumber": "FAM-001-UPDATED"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  "https://api.courtreserve.com/api/v1/family/update",
+  {
+    method: "PUT",
+    headers: {
+      Authorization: `Basic ${credentials}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      FamilyName: "Updated Smith Family",
+      OrganizationMemberFamilyId: 12345,
+      FamilyNumber: "FAM-001-UPDATED",
+    }),
+  }
+);
+
+const data = await response.json();
+
+if (data.IsSuccessStatusCode) {
+  console.log("Family updated successfully:", data.Data);
+} else {
+  console.error("Error:", data.ErrorMessage);
+}
+```
+
+```python Python
+import requests
+
+response = requests.put(
+    'https://api.courtreserve.com/api/v1/family/update',
+    headers={
+        'Authorization': f'Basic {credentials}',
+        'Content-Type': 'application/json'
+    },
+    json={
+        'FamilyName': 'Updated Smith Family',
+        'OrganizationMemberFamilyId': 12345,
+        'FamilyNumber': 'FAM-001-UPDATED'
+    }
+)
+
+data = response.json()
+
+if data['IsSuccessStatusCode']:
+    print("Family updated successfully:", data['Data'])
+else:
+    print("Error:", data['ErrorMessage'])
+```
+
+</CodeGroup>
+
+### Response Example
+
+```json
+{
+  "ErrorMessage": null,
+  "Data": "Family updated successfully",
+  "IsSuccessStatusCode": true
+}
+```
+
+## Use Cases
+
+### Update Family Name
+
+```javascript
+async function updateFamilyName(familyId, newName) {
+  const response = await fetch(
+    "https://api.courtreserve.com/api/v1/family/update",
+    {
+      method: "PUT",
+      headers: {
+        Authorization: `Basic ${credentials}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        FamilyName: newName,
+        OrganizationMemberFamilyId: familyId,
+      }),
+    }
+  );
+
+  const data = await response.json();
+
+  if (data.IsSuccessStatusCode) {
+    return { success: true, message: data.Data };
+  } else {
+    throw new Error(data.ErrorMessage);
+  }
+}
+
+// Usage
+try {
+  await updateFamilyName(12345, "The Johnson Family");
+  console.log("Family name updated successfully");
+} catch (error) {
+  console.error("Failed to update family name:", error.message);
+}
+```
+
+### Bulk Family Updates
+
+```javascript
+async function bulkUpdateFamilies(familyUpdates) {
+  const results = [];
+
+  for (const update of familyUpdates) {
+    try {
+      const response = await fetch(
+        "https://api.courtreserve.com/api/v1/family/update",
+        {
+          method: "PUT",
+          headers: {
+            Authorization: `Basic ${credentials}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(update),
+        }
+      );
+
+      const data = await response.json();
+
+      results.push({
+        familyId: update.OrganizationMemberFamilyId,
+        success: data.IsSuccessStatusCode,
+        message: data.IsSuccessStatusCode ? data.Data : data.ErrorMessage,
+      });
+
+      // Respect rate limits
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    } catch (error) {
+      results.push({
+        familyId: update.OrganizationMemberFamilyId,
+        success: false,
+        message: error.message,
+      });
+    }
+  }
+
+  return results;
+}
+
+// Usage
+const updates = [
+  {
+    FamilyName: "Updated Family 1",
+    OrganizationMemberFamilyId: 1001,
+    FamilyNumber: "FAM-1001",
+  },
+  {
+    FamilyName: "Updated Family 2",
+    OrganizationMemberFamilyId: 1002,
+    FamilyNumber: "FAM-1002",
+  },
+];
+
+const results = await bulkUpdateFamilies(updates);
+console.log("Update results:", results);
+```
+
+## Error Handling
+
+Common error scenarios:
+
+- **Family not found**: When `OrganizationMemberFamilyId` doesn't exist
+- **Duplicate family number**: When `FamilyNumber` is already in use
+- **Invalid data**: When required fields are missing or invalid
+- **Permission denied**: When user doesn't have rights to update families
+
+```javascript
+async function safeUpdateFamily(familyData) {
+  try {
+    const response = await fetch(
+      "https://api.courtreserve.com/api/v1/family/update",
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Basic ${credentials}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(familyData),
+      }
+    );
+
+    if (response.status === 429) {
+      // Rate limited
+      const retryAfter = response.headers.get("Retry-After");
+      throw new Error(`Rate limited. Retry after ${retryAfter} seconds`);
+    }
+
+    const data = await response.json();
+
+    if (!data.IsSuccessStatusCode) {
+      // Handle specific error cases
+      if (data.ErrorMessage.includes("not found")) {
+        throw new Error("Family not found");
+      } else if (data.ErrorMessage.includes("duplicate")) {
+        throw new Error("Family number already in use");
+      } else {
+        throw new Error(data.ErrorMessage);
+      }
+    }
+
+    return data.Data;
+  } catch (error) {
+    console.error("Family update failed:", error.message);
+    throw error;
+  }
+}
+```
+
+## Related Endpoints
+
+- [Get Families](/api-reference/families/get-families) - Retrieve family information
+- [Create Family](/api-reference/families/create-family) - Create a new family
+- [Delete Family](/api-reference/families/delete-family) - Remove a family

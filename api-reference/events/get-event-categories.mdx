@@ -1,0 +1,474 @@
+---
+title: "Get Event Categories"
+api: "GET https://api.courtreserve.com/api/v1/eventcalendar/categories"
+description: "Retrieve event categories and their configuration"
+---
+
+This endpoint returns a list of event categories configured in your organization, including their colors and visibility settings.
+
+## Query Parameters
+
+<ParamField query="categoryId" type="integer">
+  Retrieve a specific event category by ID
+</ParamField>
+
+<ParamField query="isPublic" type="boolean">
+  Filter by public visibility. Leave null to retrieve all categories
+</ParamField>
+
+## Response
+
+<ResponseField name="ErrorMessage" type="string">
+  Error message if the request failed, null on success
+</ResponseField>
+
+<ResponseField name="Data" type="array">
+  Array of event category objects
+
+  <Expandable title="Event Category Object">
+    <ResponseField name="Id" type="integer">
+      Unique identifier for the event category
+    </ResponseField>
+
+    <ResponseField name="Name" type="string">
+      Name of the event category
+    </ResponseField>
+
+    <ResponseField name="BackgroundColor" type="string">
+      Hex color code for category background
+    </ResponseField>
+
+    <ResponseField name="TextColor" type="string">
+      Hex color code for category text
+    </ResponseField>
+
+    <ResponseField name="IsPublic" type="boolean">
+      Whether the category is visible to public users
+    </ResponseField>
+
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="IsSuccessStatusCode" type="boolean">
+  Whether the API request was successful
+</ResponseField>
+
+## Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET "https://api.courtreserve.com/api/v1/eventcalendar/categories" \
+  -H "Authorization: Basic {credentials}"
+
+# Get only public categories
+curl -X GET "https://api.courtreserve.com/api/v1/eventcalendar/categories?isPublic=true" \
+  -H "Authorization: Basic {credentials}"
+
+# Get specific category
+curl -X GET "https://api.courtreserve.com/api/v1/eventcalendar/categories?categoryId=5" \
+  -H "Authorization: Basic {credentials}"
+```
+
+```javascript JavaScript
+// Get all event categories
+const response = await fetch(
+  "https://api.courtreserve.com/api/v1/eventcalendar/categories",
+  {
+    headers: {
+      Authorization: `Basic ${credentials}`,
+    },
+  }
+);
+
+const data = await response.json();
+
+if (data.IsSuccessStatusCode) {
+  console.log("Event categories:", data.Data);
+
+  // Group by visibility
+  const publicCategories = data.Data.filter((cat) => cat.IsPublic);
+  const privateCategories = data.Data.filter((cat) => !cat.IsPublic);
+
+  console.log(`Public categories: ${publicCategories.length}`);
+  console.log(`Private categories: ${privateCategories.length}`);
+} else {
+  console.error("Error:", data.ErrorMessage);
+}
+
+// Get only public categories
+const publicResponse = await fetch(
+  "https://api.courtreserve.com/api/v1/eventcalendar/categories?isPublic=true",
+  {
+    headers: {
+      Authorization: `Basic ${credentials}`,
+    },
+  }
+);
+
+const publicData = await publicResponse.json();
+console.log("Public categories:", publicData.Data);
+```
+
+```python Python
+import requests
+
+# Get all categories
+response = requests.get(
+    'https://api.courtreserve.com/api/v1/eventcalendar/categories',
+    headers={'Authorization': f'Basic {credentials}'}
+)
+
+data = response.json()
+
+if data['IsSuccessStatusCode']:
+    categories = data['Data']
+    print(f"Found {len(categories)} event categories")
+
+    # Display categories with colors
+    for category in categories:
+        visibility = "Public" if category['IsPublic'] else "Private"
+        print(f"- {category['Name']} ({visibility})")
+        print(f"  Colors: {category['BackgroundColor']} / {category['TextColor']}")
+else:
+    print("Error:", data['ErrorMessage'])
+
+# Get only public categories
+public_response = requests.get(
+    'https://api.courtreserve.com/api/v1/eventcalendar/categories',
+    headers={'Authorization': f'Basic {credentials}'},
+    params={'isPublic': True}
+)
+
+public_data = public_response.json()
+if public_data['IsSuccessStatusCode']:
+    print(f"\nPublic categories: {len(public_data['Data'])}")
+```
+
+</CodeGroup>
+
+### Response Example
+
+```json
+{
+  "ErrorMessage": null,
+  "Data": [
+    {
+      "Id": 1,
+      "Name": "Tennis Lessons",
+      "BackgroundColor": "#4CAF50",
+      "TextColor": "#FFFFFF",
+      "IsPublic": true
+    },
+    {
+      "Id": 2,
+      "Name": "Members Only",
+      "BackgroundColor": "#2196F3",
+      "TextColor": "#FFFFFF",
+      "IsPublic": false
+    },
+    {
+      "Id": 3,
+      "Name": "Tournaments",
+      "BackgroundColor": "#FF9800",
+      "TextColor": "#000000",
+      "IsPublic": true
+    }
+  ],
+  "IsSuccessStatusCode": true
+}
+```
+
+## Use Cases
+
+### Build Event Category Selector
+
+```javascript
+async function buildCategorySelector(includePrivate = false) {
+  const url = includePrivate
+    ? "https://api.courtreserve.com/api/v1/eventcalendar/categories"
+    : "https://api.courtreserve.com/api/v1/eventcalendar/categories?isPublic=true";
+
+  const response = await fetch(url, {
+    headers: { Authorization: `Basic ${credentials}` },
+  });
+
+  const data = await response.json();
+
+  if (data.IsSuccessStatusCode) {
+    return data.Data.map((category) => ({
+      value: category.Id,
+      label: category.Name,
+      color: category.BackgroundColor,
+      textColor: category.TextColor,
+      isPublic: category.IsPublic,
+    }));
+  } else {
+    throw new Error(data.ErrorMessage);
+  }
+}
+
+// Usage for dropdown/select component
+const categoryOptions = await buildCategorySelector(true);
+
+// Generate HTML options
+const optionsHtml = categoryOptions
+  .map(
+    (option) =>
+      `<option value="${option.value}" style="background-color: ${
+        option.color
+      }; color: ${option.textColor}">
+    ${option.label} ${option.isPublic ? "" : "(Private)"}
+  </option>`
+  )
+  .join("");
+
+document.getElementById("categorySelect").innerHTML = optionsHtml;
+```
+
+### Create Category Color Legend
+
+```javascript
+async function createCategoryLegend() {
+  const response = await fetch(
+    "https://api.courtreserve.com/api/v1/eventcalendar/categories",
+    {
+      headers: { Authorization: `Basic ${credentials}` },
+    }
+  );
+
+  const data = await response.json();
+
+  if (data.IsSuccessStatusCode) {
+    const legend = data.Data.map((category) => ({
+      id: category.Id,
+      name: category.Name,
+      style: {
+        backgroundColor: category.BackgroundColor,
+        color: category.TextColor,
+        border: `1px solid ${category.BackgroundColor}`,
+        borderRadius: "4px",
+        padding: "4px 8px",
+        margin: "2px",
+        display: "inline-block",
+      },
+      isPublic: category.IsPublic,
+    }));
+
+    return legend;
+  } else {
+    throw new Error(data.ErrorMessage);
+  }
+}
+
+// Usage for calendar legend
+const legend = await createCategoryLegend();
+
+const legendContainer = document.getElementById("categoryLegend");
+legendContainer.innerHTML = legend
+  .map(
+    (item) =>
+      `<span style="background-color: ${item.style.backgroundColor};
+                 color: ${item.style.color};
+                 padding: ${item.style.padding};
+                 margin: ${item.style.margin};
+                 border-radius: ${item.style.borderRadius};
+                 display: ${item.style.display};">
+    ${item.name}
+  </span>`
+  )
+  .join("");
+```
+
+### Filter Categories by Visibility
+
+```javascript
+async function getCategoriesByVisibility() {
+  const response = await fetch(
+    "https://api.courtreserve.com/api/v1/eventcalendar/categories",
+    {
+      headers: { Authorization: `Basic ${credentials}` },
+    }
+  );
+
+  const data = await response.json();
+
+  if (data.IsSuccessStatusCode) {
+    const categories = data.Data;
+
+    return {
+      public: categories.filter((cat) => cat.IsPublic),
+      private: categories.filter((cat) => !cat.IsPublic),
+      all: categories,
+
+      // Helper methods
+      getPublicIds: () =>
+        categories.filter((cat) => cat.IsPublic).map((cat) => cat.Id),
+      getPrivateIds: () =>
+        categories.filter((cat) => !cat.IsPublic).map((cat) => cat.Id),
+      getCategoryById: (id) => categories.find((cat) => cat.Id === id),
+      getCategoryColors: () =>
+        categories.reduce((colors, cat) => {
+          colors[cat.Id] = {
+            background: cat.BackgroundColor,
+            text: cat.TextColor,
+          };
+          return colors;
+        }, {}),
+    };
+  } else {
+    throw new Error(data.ErrorMessage);
+  }
+}
+
+// Usage
+const categoriesData = await getCategoriesByVisibility();
+
+console.log("Public categories:", categoriesData.public.length);
+console.log("Private categories:", categoriesData.private.length);
+
+// Get specific category details
+const category = categoriesData.getCategoryById(5);
+if (category) {
+  console.log(
+    `Category: ${category.Name} (${category.IsPublic ? "Public" : "Private"})`
+  );
+}
+
+// Get color mapping for calendar rendering
+const colorMap = categoriesData.getCategoryColors();
+console.log("Color mapping:", colorMap);
+```
+
+### Cache Categories for Performance
+
+```javascript
+class EventCategoryCache {
+  constructor() {
+    this.cache = null;
+    this.lastFetch = null;
+    this.cacheTimeout = 5 * 60 * 1000; // 5 minutes
+  }
+
+  async getCategories(forceRefresh = false) {
+    const now = Date.now();
+
+    if (
+      !forceRefresh &&
+      this.cache &&
+      this.lastFetch &&
+      now - this.lastFetch < this.cacheTimeout
+    ) {
+      return this.cache;
+    }
+
+    try {
+      const response = await fetch(
+        "https://api.courtreserve.com/api/v1/eventcalendar/categories",
+        {
+          headers: { Authorization: `Basic ${credentials}` },
+        }
+      );
+
+      const data = await response.json();
+
+      if (data.IsSuccessStatusCode) {
+        this.cache = data.Data;
+        this.lastFetch = now;
+        return this.cache;
+      } else {
+        throw new Error(data.ErrorMessage);
+      }
+    } catch (error) {
+      // Return cached data if available, even if stale
+      if (this.cache) {
+        console.warn(
+          "Using cached categories due to fetch error:",
+          error.message
+        );
+        return this.cache;
+      }
+      throw error;
+    }
+  }
+
+  async getCategoryById(id) {
+    const categories = await this.getCategories();
+    return categories.find((cat) => cat.Id === id);
+  }
+
+  async getPublicCategories() {
+    const categories = await this.getCategories();
+    return categories.filter((cat) => cat.IsPublic);
+  }
+
+  clearCache() {
+    this.cache = null;
+    this.lastFetch = null;
+  }
+}
+
+// Usage
+const categoryCache = new EventCategoryCache();
+
+// Get categories (will cache for 5 minutes)
+const categories = await categoryCache.getCategories();
+
+// Get specific category (uses cache if available)
+const tennisCategory = await categoryCache.getCategoryById(1);
+
+// Force refresh cache
+const freshCategories = await categoryCache.getCategories(true);
+```
+
+## Error Handling
+
+```javascript
+async function getEventCategoriesSafely(options = {}) {
+  try {
+    const { categoryId, isPublic, timeout = 5000 } = options;
+
+    const params = new URLSearchParams();
+    if (categoryId !== undefined) params.append("categoryId", categoryId);
+    if (isPublic !== undefined) params.append("isPublic", isPublic);
+
+    const url = `https://api.courtreserve.com/api/v1/eventcalendar/categories${
+      params.toString() ? "?" + params.toString() : ""
+    }`;
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeout);
+
+    const response = await fetch(url, {
+      headers: { Authorization: `Basic ${credentials}` },
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+
+    if (response.status === 429) {
+      const retryAfter = response.headers.get("Retry-After");
+      throw new Error(`Rate limited. Retry after ${retryAfter} seconds`);
+    }
+
+    const data = await response.json();
+
+    if (!data.IsSuccessStatusCode) {
+      throw new Error(data.ErrorMessage || "Failed to fetch event categories");
+    }
+
+    return data.Data;
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error("Request timed out");
+    }
+    console.error("Error fetching event categories:", error.message);
+    throw error;
+  }
+}
+```
+
+## Related Endpoints
+
+- [Get Event List](/api-reference/events/get-event-list) - Retrieve events for categories
+- [Get Public Event Categories](/api-reference/public-events/get-categories) - Public access to categories

@@ -1,0 +1,149 @@
+{
+  "$schema": "https://mintlify.com/schema.json",
+  "name": "Court Reserve API",
+  "logo": {
+    "dark": "/images/Court-Reserve-Logo.png",
+    "light": "/images/Court-Reserve-Logo.png"
+  },
+  "favicon": "/images/Court-Reserve-Logo.png",
+  "colors": {
+    "primary": "#0D9373",
+    "light": "#07C983",
+    "dark": "#0D9373",
+    "anchors": {
+      "from": "#0D9373",
+      "to": "#07C983"
+    }
+  },
+  "topbarLinks": [
+    {
+      "name": "Support",
+      "url": "mailto:support@courtreserve.com"
+    }
+  ],
+  "topbarCtaButton": {
+    "name": "Dashboard",
+    "url": "https://courtreserve.com"
+  },
+  "tabs": [
+    {
+      "name": "API Reference",
+      "url": "api-reference"
+    },
+    {
+      "name": "Guides",
+      "url": "guides"
+    }
+  ],
+  "anchors": [
+    {
+      "name": "Documentation",
+      "icon": "book-open-cover",
+      "url": "https://courtreserve.com/docs"
+    },
+    {
+      "name": "Community",
+      "icon": "slack",
+      "url": "https://courtreserve.com/community"
+    },
+    {
+      "name": "Blog",
+      "icon": "newspaper",
+      "url": "https://courtreserve.com/blog"
+    }
+  ],
+  "navigation": [
+    {
+      "group": "Get Started",
+      "pages": [
+        "introduction",
+        "quickstart",
+        "authentication"
+      ]
+    },
+    {
+      "group": "Essentials",
+      "pages": [
+        "essentials/common-patterns",
+        "essentials/error-handling",
+        "essentials/rate-limits"
+      ]
+    },
+    {
+      "group": "API Documentation",
+      "pages": [
+        "api-reference/introduction"
+      ]
+    },
+    {
+      "group": "Membership Types",
+      "pages": [
+        "api-reference/membership-types/get-membership-types",
+        "api-reference/membership-types/create-membership-type",
+        "api-reference/membership-types/update-membership-type",
+        "api-reference/membership-types/delete-membership-type"
+      ]
+    },
+    {
+      "group": "Families",
+      "pages": [
+        "api-reference/families/get-families",
+        "api-reference/families/create-family",
+        "api-reference/families/update-family",
+        "api-reference/families/delete-family"
+      ]
+    },
+    {
+      "group": "Members",
+      "pages": [
+        "api-reference/members/get-members",
+        "api-reference/members/create-member",
+        "api-reference/members/update-member"
+      ]
+    },
+    {
+      "group": "Events",
+      "pages": [
+        "api-reference/events/get-event-categories",
+        "api-reference/events/get-event-list"
+      ]
+    },
+    {
+      "group": "Reservations",
+      "pages": [
+        "api-reference/reservations/get-courts"
+      ]
+    },
+    {
+      "group": "Reports",
+      "pages": [
+        "api-reference/reports/transactions"
+      ]
+    },
+    {
+      "group": "Enterprise API",
+      "pages": [
+        "api-reference/enterprise/get-organizations",
+        "api-reference/enterprise/get-organization-details"
+      ]
+    },
+    {
+      "group": "Guides",
+      "pages": [
+        "guides/member-management"
+      ]
+    }
+  ],
+  "footerSocials": {
+    "twitter": "https://twitter.com/courtreserve",
+    "github": "https://github.com/courtreserve",
+    "linkedin": "https://www.linkedin.com/company/courtreserve"
+  },
+  "api": {
+    "baseUrl": "https://api.courtreserve.com",
+    "auth": {
+      "method": "basic"
+    }
+  },
+  "openapi": "/openapi.json"
+}

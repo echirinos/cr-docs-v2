@@ -1,0 +1,379 @@
+---
+title: "Get Membership Types"
+api: "GET https://api.courtreserve.com/api/v1/membershiptype/get"
+description: "Retrieve a list of membership types configured for your organization"
+---
+
+## Overview
+
+This endpoint returns all membership types configured for your organization. Membership types define the different categories of memberships available (e.g., Adult Full, Junior, Family) along with their pricing and restrictions.
+
+## Parameters
+
+<ParamField query="membershipTypeId" type="integer" optional>
+  Optional membership type ID to filter results. If provided, only the specified
+  membership type will be returned.
+</ParamField>
+
+## Response
+
+<ResponseField name="ErrorMessage" type="string">
+  Error message if the request failed, null on success
+</ResponseField>
+
+<ResponseField name="Data" type="array">
+  Array of membership type objects
+
+  <Expandable title="Membership Type Object">
+    <ResponseField name="Id" type="integer">
+      Unique identifier for the membership type
+    </ResponseField>
+
+    <ResponseField name="Name" type="string">
+      Name of the membership type
+    </ResponseField>
+
+    <ResponseField name="Description" type="string">
+      Detailed description of the membership type
+    </ResponseField>
+
+    <ResponseField name="ShortCode" type="string">
+      Short code identifier (max 4 characters)
+    </ResponseField>
+
+    <ResponseField name="IsActive" type="boolean">
+      Whether the membership type is currently active
+    </ResponseField>
+
+    <ResponseField name="OrderIndex" type="integer">
+      Display order index
+    </ResponseField>
+
+    <ResponseField name="IsPaymentRequired" type="boolean">
+      Whether payment is required for this membership type
+    </ResponseField>
+
+    <ResponseField name="MembershipPurchaseStartDate" type="string">
+      Start date when this membership can be purchased (ISO 8601 format)
+    </ResponseField>
+
+    <ResponseField name="MembershipPurchaseEndDate" type="string">
+      End date when this membership can be purchased (ISO 8601 format)
+    </ResponseField>
+
+    <ResponseField name="IsRestrictByAge" type="boolean">
+      Whether this membership has age restrictions
+    </ResponseField>
+
+    <ResponseField name="AllowMinAge" type="integer">
+      Minimum allowed age (if age restricted)
+    </ResponseField>
+
+    <ResponseField name="AllowMaxAge" type="integer">
+      Maximum allowed age (if age restricted)
+    </ResponseField>
+
+    <ResponseField name="XDaysPastDueToSuspendAccount" type="integer">
+      Days past due before account suspension
+    </ResponseField>
+
+    <ResponseField name="XDaysPastDueToAutoCancelMembership" type="integer">
+      Days past due before automatic membership cancellation
+    </ResponseField>
+
+    <ResponseField name="InitiationPrice" type="number">
+      One-time initiation fee
+    </ResponseField>
+
+    <ResponseField name="MonthlyMembershipPrice" type="number">
+      Monthly membership price
+    </ResponseField>
+
+    <ResponseField name="QuarterMembershipPrice" type="number">
+      Quarterly membership price
+    </ResponseField>
+
+    <ResponseField name="AnnualMembershipPrice" type="number">
+      Annual membership price
+    </ResponseField>
+
+    <ResponseField name="CustomMembershipPrice" type="number">
+      Custom frequency membership price
+    </ResponseField>
+
+    <ResponseField name="CustomFrequencyUnitValue" type="integer">
+      Custom frequency unit value (for custom pricing periods)
+    </ResponseField>
+
+    <ResponseField name="LifetimeMembershipPrice" type="number">
+      Lifetime membership price
+    </ResponseField>
+
+    <ResponseField name="CostTypeAdditionalFeatureList" type="array">
+      Array of additional features for this membership type
+    </ResponseField>
+
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="IsSuccessStatusCode" type="boolean">
+  Whether the request was successful
+</ResponseField>
+
+## Examples
+
+<CodeGroup>
+
+```bash Get All Membership Types
+# Using environment variables (recommended)
+curl -X GET "https://api.courtreserve.com/api/v1/membershiptype/get" \
+  -u "$CR_USERNAME:$CR_PASSWORD" \
+  -H "Content-Type: application/json"
+
+# Or with explicit credentials
+curl -X GET "https://api.courtreserve.com/api/v1/membershiptype/get" \
+  -u "Org_16124:16124_def63b7a-620e-466a-8df2-981fe33bec42" \
+  -H "Content-Type: application/json"
+```
+
+```bash Get Specific Membership Type
+curl -X GET "https://api.courtreserve.com/api/v1/membershiptype/get?membershipTypeId=1" \
+  -u "$CR_USERNAME:$CR_PASSWORD" \
+  -H "Content-Type: application/json"
+```
+
+```javascript JavaScript
+const credentials = btoa(`${username}:${password}`);
+
+// Get all membership types
+const response = await fetch(
+  "https://api.courtreserve.com/api/v1/membershiptype/get",
+  {
+    method: "GET",
+    headers: {
+      Authorization: `Basic ${credentials}`,
+      "Content-Type": "application/json",
+    },
+  }
+);
+
+const data = await response.json();
+
+if (data.IsSuccessStatusCode) {
+  console.log("Membership Types:", data.Data);
+} else {
+  console.error("Error:", data.ErrorMessage);
+}
+
+// Get specific membership type
+const specificResponse = await fetch(
+  "https://api.courtreserve.com/api/v1/membershiptype/get?membershipTypeId=1",
+  {
+    method: "GET",
+    headers: {
+      Authorization: `Basic ${credentials}`,
+      "Content-Type": "application/json",
+    },
+  }
+);
+```
+
+```python Python
+import requests
+import base64
+
+username = 'your_username'
+password = 'your_password'
+credentials = base64.b64encode(f"{username}:{password}".encode()).decode()
+
+headers = {
+    'Authorization': f'Basic {credentials}',
+    'Content-Type': 'application/json'
+}
+
+# Get all membership types
+response = requests.get('https://api.courtreserve.com/api/v1/membershiptype/get', headers=headers)
+data = response.json()
+
+if data['IsSuccessStatusCode']:
+    print('Membership Types:', data['Data'])
+else:
+    print('Error:', data['ErrorMessage'])
+
+# Get specific membership type
+specific_response = requests.get(
+    'https://api.courtreserve.com/api/v1/membershiptype/get',
+    headers=headers,
+    params={'membershipTypeId': 1}
+)
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<CodeGroup>
+
+```json Success Response
+{
+  "ErrorMessage": null,
+  "Data": [
+    {
+      "Id": 1,
+      "Name": "Adult Full Membership",
+      "Description": "Full access membership for adults with all privileges",
+      "ShortCode": "AFM",
+      "IsActive": true,
+      "OrderIndex": 1,
+      "IsPaymentRequired": true,
+      "MembershipPurchaseStartDate": "2024-01-01T00:00:00",
+      "MembershipPurchaseEndDate": "2024-12-31T23:59:59",
+      "IsRestrictByAge": true,
+      "AllowMinAge": 18,
+      "AllowMaxAge": null,
+      "XDaysPastDueToSuspendAccount": 30,
+      "XDaysPastDueToAutoCancelMembership": 90,
+      "InitiationPrice": 500.0,
+      "MonthlyMembershipPrice": 149.99,
+      "QuarterMembershipPrice": 399.99,
+      "AnnualMembershipPrice": 1599.99,
+      "CustomMembershipPrice": null,
+      "CustomFrequencyUnitValue": null,
+      "LifetimeMembershipPrice": 15000.0,
+      "CostTypeAdditionalFeatureList": []
+    },
+    {
+      "Id": 2,
+      "Name": "Junior Membership",
+      "Description": "Membership for junior players under 18",
+      "ShortCode": "JUN",
+      "IsActive": true,
+      "OrderIndex": 2,
+      "IsPaymentRequired": true,
+      "MembershipPurchaseStartDate": "2024-01-01T00:00:00",
+      "MembershipPurchaseEndDate": "2024-12-31T23:59:59",
+      "IsRestrictByAge": true,
+      "AllowMinAge": null,
+      "AllowMaxAge": 17,
+      "XDaysPastDueToSuspendAccount": 30,
+      "XDaysPastDueToAutoCancelMembership": 90,
+      "InitiationPrice": 250.0,
+      "MonthlyMembershipPrice": 79.99,
+      "QuarterMembershipPrice": 199.99,
+      "AnnualMembershipPrice": 799.99,
+      "CustomMembershipPrice": null,
+      "CustomFrequencyUnitValue": null,
+      "LifetimeMembershipPrice": null,
+      "CostTypeAdditionalFeatureList": []
+    }
+  ],
+  "IsSuccessStatusCode": true
+}
+```
+
+```json Error Response
+{
+  "ErrorMessage": "Membership type with ID 999 not found",
+  "Data": null,
+  "IsSuccessStatusCode": false
+}
+```
+
+</CodeGroup>
+
+## Use Cases
+
+### Display Membership Options
+
+Use this endpoint to populate membership selection forms or display available membership types to potential members:
+
+```javascript
+async function loadMembershipOptions() {
+  const response = await fetch(
+    "https://api.courtreserve.com/api/v1/membershiptype/get"
+  );
+  const data = await response.json();
+
+  if (data.IsSuccessStatusCode) {
+    const activeTypes = data.Data.filter((type) => type.IsActive);
+
+    // Sort by order index
+    activeTypes.sort((a, b) => a.OrderIndex - b.OrderIndex);
+
+    return activeTypes.map((type) => ({
+      id: type.Id,
+      name: type.Name,
+      description: type.Description,
+      monthlyPrice: type.MonthlyMembershipPrice,
+      annualPrice: type.AnnualMembershipPrice,
+      initiationFee: type.InitiationPrice,
+    }));
+  }
+
+  throw new Error(data.ErrorMessage);
+}
+```
+
+### Validate Member Eligibility
+
+Check if a member is eligible for a specific membership type based on age restrictions:
+
+```javascript
+function validateMembershipEligibility(memberAge, membershipType) {
+  if (!membershipType.IsRestrictByAge) {
+    return { eligible: true };
+  }
+
+  const minAge = membershipType.AllowMinAge;
+  const maxAge = membershipType.AllowMaxAge;
+
+  if (minAge && memberAge < minAge) {
+    return {
+      eligible: false,
+      reason: `Must be at least ${minAge} years old`,
+    };
+  }
+
+  if (maxAge && memberAge > maxAge) {
+    return {
+      eligible: false,
+      reason: `Must be ${maxAge} years old or younger`,
+    };
+  }
+
+  return { eligible: true };
+}
+```
+
+### Calculate Pricing
+
+Calculate total costs including initiation fees:
+
+```javascript
+function calculateMembershipCost(membershipType, frequency = "monthly") {
+  const prices = {
+    monthly: membershipType.MonthlyMembershipPrice,
+    quarterly: membershipType.QuarterMembershipPrice,
+    annual: membershipType.AnnualMembershipPrice,
+    lifetime: membershipType.LifetimeMembershipPrice,
+  };
+
+  const recurringPrice = prices[frequency];
+  const initiationFee = membershipType.InitiationPrice || 0;
+
+  return {
+    recurringPrice,
+    initiationFee,
+    total: recurringPrice + initiationFee,
+    frequency,
+  };
+}
+```
+
+## Related Endpoints
+
+- [Create Membership Type](/api-reference/membership-types/create-membership-type) - Create a new membership type
+- [Update Membership Type](/api-reference/membership-types/update-membership-type) - Modify an existing membership type
+- [Delete Membership Type](/api-reference/membership-types/delete-membership-type) - Remove a membership type
+- [Assign Family Membership](/api-reference/family-memberships/assign) - Assign a membership to a family
+- [Assign Member Membership](/api-reference/member-memberships/assign) - Assign a membership to an individual member

@@ -1,0 +1,226 @@
+---
+title: "Get Organizations"
+api: "GET https://api.courtreserve.com/api/v1/enterprise/organizations"
+description: "Retrieve organizations associated with your enterprise"
+---
+
+This endpoint provides a list of all organizations that are part of your enterprise. Perfect for getting an overview of all locations managed under your enterprise account.
+
+<Info>
+  This endpoint requires **Enterprise API** access. Contact Customer Success to
+  enable Enterprise API for your organization.
+</Info>
+
+## Response
+
+<ResponseField name="ErrorMessage" type="string">
+  Error message if the request failed, null on success
+</ResponseField>
+
+<ResponseField name="Data" type="array">
+  Array of organization objects
+
+  <Expandable title="Organization Object">
+    <ResponseField name="OrganizationId" type="integer">
+      Unique identifier for the organization
+    </ResponseField>
+
+    <ResponseField name="OrganizationName" type="string">
+      Name of the organization/location
+    </ResponseField>
+
+    <ResponseField name="Status" type="string">
+      Current status of the organization
+    </ResponseField>
+
+    <ResponseField name="Region" type="string">
+      Geographic region of the organization
+    </ResponseField>
+
+    <ResponseField name="ContactInfo" type="object">
+      Contact information for the organization
+    </ResponseField>
+
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="IsSuccessStatusCode" type="boolean">
+  Whether the API request was successful
+</ResponseField>
+
+## Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET "https://api.courtreserve.com/api/v1/enterprise/organizations" \
+  -H "Authorization: Basic {enterprise_credentials}"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  "https://api.courtreserve.com/api/v1/enterprise/organizations",
+  {
+    headers: {
+      Authorization: `Basic ${enterpriseCredentials}`,
+    },
+  }
+);
+
+const data = await response.json();
+
+if (data.IsSuccessStatusCode) {
+  console.log("Organizations:", data.Data);
+  console.log(`Total organizations: ${data.Data.length}`);
+
+  // Group by region
+  const byRegion = data.Data.reduce((acc, org) => {
+    const region = org.Region || "Other";
+    if (!acc[region]) acc[region] = [];
+    acc[region].push(org);
+    return acc;
+  }, {});
+
+  console.log("Organizations by region:", byRegion);
+} else {
+  console.error("Error:", data.ErrorMessage);
+}
+```
+
+```python Python
+response = requests.get(
+    'https://api.courtreserve.com/api/v1/enterprise/organizations',
+    headers={
+        'Authorization': f'Basic {enterprise_credentials}'
+    }
+)
+
+data = response.json()
+
+if data['IsSuccessStatusCode']:
+    organizations = data['Data']
+    print(f"Found {len(organizations)} organizations")
+
+    # Create organization lookup
+    org_lookup = {org['OrganizationId']: org['OrganizationName']
+                  for org in organizations}
+
+    for org in organizations:
+        print(f"- {org['OrganizationName']} (ID: {org['OrganizationId']})")
+else:
+    print("Error:", data['ErrorMessage'])
+```
+
+</CodeGroup>
+
+### Response Example
+
+```json
+{
+  "ErrorMessage": null,
+  "Data": [
+    {
+      "OrganizationId": 123,
+      "OrganizationName": "Downtown Tennis Club",
+      "Status": "Active",
+      "Region": "North America",
+      "ContactInfo": {
+        "Address": "123 Tennis Ave",
+        "City": "New York",
+        "State": "NY",
+        "Phone": "(555) 123-4567"
+      }
+    },
+    {
+      "OrganizationId": 124,
+      "OrganizationName": "Riverside Racquet Club",
+      "Status": "Active",
+      "Region": "North America",
+      "ContactInfo": {
+        "Address": "456 River Dr",
+        "City": "Chicago",
+        "State": "IL",
+        "Phone": "(555) 987-6543"
+      }
+    }
+  ],
+  "IsSuccessStatusCode": true
+}
+```
+
+## Use Cases
+
+### Enterprise Dashboard
+
+```javascript
+async function buildEnterpriseDashboard() {
+  const response = await fetch(
+    "https://api.courtreserve.com/api/v1/enterprise/organizations",
+    {
+      headers: { Authorization: `Basic ${enterpriseCredentials}` },
+    }
+  );
+
+  const data = await response.json();
+
+  if (data.IsSuccessStatusCode) {
+    const dashboard = {
+      totalOrganizations: data.Data.length,
+      activeOrganizations: data.Data.filter((org) => org.Status === "Active")
+        .length,
+      regions: [...new Set(data.Data.map((org) => org.Region))],
+      organizationsByRegion: data.Data.reduce((acc, org) => {
+        const region = org.Region || "Other";
+        acc[region] = (acc[region] || 0) + 1;
+        return acc;
+      }, {}),
+    };
+
+    return dashboard;
+  }
+
+  throw new Error(data.ErrorMessage);
+}
+```
+
+### Multi-Location Reporting Setup
+
+```javascript
+async function getOrganizationsList() {
+  const response = await fetch(
+    "https://api.courtreserve.com/api/v1/enterprise/organizations",
+    {
+      headers: { Authorization: `Basic ${enterpriseCredentials}` },
+    }
+  );
+
+  const data = await response.json();
+
+  if (data.IsSuccessStatusCode) {
+    // Return simplified list for dropdowns/selectors
+    return data.Data.map((org) => ({
+      id: org.OrganizationId,
+      name: org.OrganizationName,
+      status: org.Status,
+      region: org.Region,
+    }));
+  }
+
+  throw new Error(data.ErrorMessage);
+}
+
+// Use for generating reports across organizations
+const organizations = await getOrganizationsList();
+const activeOrgs = organizations.filter((org) => org.status === "Active");
+
+// Generate reports for each active organization
+for (const org of activeOrgs) {
+  await generateOrganizationReport(org.id, org.name);
+}
+```
+
+## Related Endpoints
+
+- [Get Organization Details](/api-reference/enterprise/get-organization-details) - Get detailed information about a specific organization
+- [Court Utilization Report](/api-reference/enterprise/court-utilization-report) - Get court usage analytics
+- [Enterprise Sales Summary](/api-reference/enterprise/sales-summary) - Get revenue data across organizations

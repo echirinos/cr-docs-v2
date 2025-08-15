@@ -1,0 +1,212 @@
+---
+title: Introduction
+description: "Welcome to the Court Reserve API documentation - your gateway to powerful sports facility management"
+---
+
+<img
+  className="block dark:hidden"
+  src="/images/Court-Reserve-Logo.png"
+  alt="Court Reserve Logo"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/Court-Reserve-Logo.png"
+  alt="Court Reserve Logo"
+/>
+
+## What is Court Reserve?
+
+Court Reserve is a comprehensive sports facility management platform designed for tennis clubs, racquet clubs, and sports facilities. Our API provides programmatic access to all core functionality, enabling you to build custom integrations, automate workflows, and create tailored experiences for your members.
+
+## Organization API vs. Enterprise API
+
+Court Reserve offers two distinct API tiers to meet different organizational needs:
+
+### Organization API
+
+- **Designed for managing data at individual locations**
+- Each location receives unique API keys for separate access control
+- Ideal for organizations preferring localized control over operations
+- Perfect for single facilities or clubs managing their own data
+- Enable via: **Settings → Additional Features → Integrations**
+
+### Enterprise API
+
+- **Provides centralized access with a single set of API keys**
+- Offers global view across all locations for aggregated reporting
+- Perfect for enterprises managing multiple facilities under one umbrella
+- Simplifies integration for large organizations needing oversight
+- Contact Customer Success to enable Enterprise API access
+
+<Note>
+  API access requires **Scale or Enterprise subscription plans**. Not available
+  for Start/Grow plans or legacy pricing models.
+</Note>
+
+## Quick Start
+
+Before using the API, you'll need your credentials:
+
+1. **Get API Access**: Navigate to **Settings → Additional Features → Integrations** in your Court Reserve dashboard
+2. **Copy Credentials**: Your username will be in format `Org_XXXXX` and password will be a long alphanumeric string
+3. **Test Access**: Use the interactive API playground in our docs by clicking "Authorize" on any endpoint page
+
+<Tip>
+  Use the **COPY** buttons in your settings to safely copy credentials. Never
+  commit them to version control!
+</Tip>
+
+## Core Features
+
+<CardGroup cols={2}>
+  <Card
+    title="Member Management"
+    icon="users"
+    href="/api-reference/members/get-members"
+  >
+    Manage members, families, and memberships with comprehensive CRUD operations
+  </Card>
+  <Card
+    title="Reservation System"
+    icon="calendar-check"
+    href="/api-reference/reservations/get-courts"
+  >
+    Handle court reservations, blocks, and scheduling with flexible APIs
+  </Card>
+  <Card
+    title="Event Management"
+    icon="calendar-days"
+    href="/api-reference/events/get-event-list"
+  >
+    Create and manage events, tournaments, and classes with registration
+    tracking
+  </Card>
+  <Card
+    title="Reporting & Analytics"
+    icon="chart-line"
+    href="/api-reference/reports/sales-summary"
+  >
+    Access detailed reports on revenue, reservations, and member activity
+  </Card>
+</CardGroup>
+
+## API Overview
+
+The Court Reserve API is built on REST principles and returns JSON responses. All endpoints require authentication and follow consistent patterns for requests and responses.
+
+### Base URL
+
+```
+https://api.courtreserve.com
+```
+
+### Authentication
+
+All API requests require HTTP Basic Authentication using your organization's API credentials.
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET "https://api.courtreserve.com/api/v1/member/get" \
+  -H "Authorization: Basic {base64_encoded_credentials}"
+```
+
+```javascript JavaScript
+const response = await fetch("https://api.courtreserve.com/api/v1/member/get", {
+  headers: {
+    Authorization: "Basic " + btoa(username + ":" + password),
+    "Content-Type": "application/json",
+  },
+});
+```
+
+```python Python
+import requests
+import base64
+
+credentials = base64.b64encode(f"{username}:{password}".encode()).decode()
+headers = {
+    'Authorization': f'Basic {credentials}',
+    'Content-Type': 'application/json'
+}
+
+response = requests.get('https://api.courtreserve.com/api/v1/member/get', headers=headers)
+```
+
+</CodeGroup>
+
+## Getting Started
+
+<Steps>
+  <Step title="Get API Credentials">
+    Contact your Court Reserve administrator to obtain API credentials for your
+    organization.
+  </Step>
+  <Step title="Test Authentication">
+    Make a simple API call to verify your credentials are working correctly.
+  </Step>
+  <Step title="Explore the API">
+    Browse our comprehensive API reference to understand available endpoints and
+    data structures.
+  </Step>
+  <Step title="Build Your Integration">
+    Start building your custom integration using our guides and examples.
+  </Step>
+</Steps>
+
+## Response Format
+
+All API responses follow a consistent format:
+
+```json
+{
+  "ErrorMessage": null,
+  "Data": {
+    // Response data here
+  },
+  "IsSuccessStatusCode": true
+}
+```
+
+<Note>
+  When `IsSuccessStatusCode` is `false`, check the `ErrorMessage` field for
+  details about what went wrong.
+</Note>
+
+## Rate Limits
+
+The Court Reserve API implements rate limiting to ensure fair usage:
+
+- **100 requests per minute** per organization
+- **1000 requests per hour** per organization
+
+Rate limit headers are included in all responses:
+
+- `X-RateLimit-Limit`: Your rate limit ceiling
+- `X-RateLimit-Remaining`: Number of requests remaining
+- `X-RateLimit-Reset`: Time when the rate limit resets
+
+## Support
+
+Need help getting started? We're here to assist:
+
+<CardGroup cols={2}>
+  <Card
+    title="API Support"
+    icon="life-ring"
+    href="mailto:api-support@courtreserve.com"
+  >
+    Get technical support for API integration questions
+  </Card>
+  <Card
+    title="Documentation Feedback"
+    icon="message-dots"
+    href="mailto:docs@courtreserve.com"
+  >
+    Help us improve our documentation
+  </Card>
+</CardGroup>
+
+## What's Next?
+
+Ready to start building? Check out our [Quickstart Guide](/quickstart) to make your first API call, or dive into our [API Reference](/api-reference/introduction) to explore all available endpoints.

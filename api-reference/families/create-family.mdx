@@ -1,0 +1,314 @@
+---
+title: "Create Family"
+api: "POST https://api.courtreserve.com/api/v1/family/create"
+description: "Create a new family in your organization"
+---
+
+This endpoint allows you to create a new family that can contain multiple members. Families are used to group related members together for billing and management purposes.
+
+## Body
+
+<ParamField body="FamilyName" type="string" required>
+  Name of the family
+</ParamField>
+
+<ParamField body="FamilyNumber" type="string" optional>
+  Custom family number/identifier
+</ParamField>
+
+<ParamField body="FamilyMembershipTypeId" type="integer" optional>
+  ID of the membership type to assign to this family
+</ParamField>
+
+## Response
+
+<ResponseField name="ErrorMessage" type="string">
+  Error message if the request failed, null on success
+</ResponseField>
+
+<ResponseField name="Data" type="object">
+  Created family response object
+
+  <Expandable title="Family Create Response">
+    <ResponseField name="OrganizationMemberFamilyId" type="integer">
+      Unique identifier for the newly created family
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="IsSuccessStatusCode" type="boolean">
+  Whether the API request was successful
+</ResponseField>
+
+## Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST "https://api.courtreserve.com/api/v1/family/create" \
+  -H "Authorization: Basic {credentials}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "FamilyName": "Thompson Family",
+    "FamilyNumber": "FAM004",
+    "FamilyMembershipTypeId": 2
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  "https://api.courtreserve.com/api/v1/family/create",
+  {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${credentials}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      FamilyName: "Thompson Family",
+      FamilyNumber: "FAM004",
+      FamilyMembershipTypeId: 2,
+    }),
+  }
+);
+
+const data = await response.json();
+
+if (data.IsSuccessStatusCode) {
+  console.log("Family created:", data.Data);
+  console.log("New family ID:", data.Data.OrganizationMemberFamilyId);
+} else {
+  console.error("Error:", data.ErrorMessage);
+}
+```
+
+```python Python
+data = {
+    "FamilyName": "Thompson Family",
+    "FamilyNumber": "FAM004",
+    "FamilyMembershipTypeId": 2
+}
+
+response = requests.post(
+    'https://api.courtreserve.com/api/v1/family/create',
+    headers={
+        'Authorization': f'Basic {credentials}',
+        'Content-Type': 'application/json'
+    },
+    json=data
+)
+
+result = response.json()
+
+if result['IsSuccessStatusCode']:
+    print("Family created:", result['Data'])
+    print("New family ID:", result['Data']['OrganizationMemberFamilyId'])
+else:
+    print("Error:", result['ErrorMessage'])
+```
+
+</CodeGroup>
+
+### Response Example
+
+```json
+{
+  "ErrorMessage": null,
+  "Data": {
+    "OrganizationMemberFamilyId": 459
+  },
+  "IsSuccessStatusCode": true
+}
+```
+
+## Use Cases
+
+### Create Family with Auto-Generated Number
+
+```javascript
+async function createFamilyWithAutoNumber(familyName, membershipTypeId) {
+  // Generate family number based on timestamp or sequence
+  const familyNumber = `FAM${Date.now().toString().slice(-6)}`;
+
+  const response = await fetch(
+    "https://api.courtreserve.com/api/v1/family/create",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${credentials}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        FamilyName: familyName,
+        FamilyNumber: familyNumber,
+        FamilyMembershipTypeId: membershipTypeId,
+      }),
+    }
+  );
+
+  const data = await response.json();
+
+  if (data.IsSuccessStatusCode) {
+    return {
+      familyId: data.Data.OrganizationMemberFamilyId,
+      familyNumber: familyNumber,
+    };
+  }
+
+  throw new Error(data.ErrorMessage);
+}
+```
+
+### Create Family and Add Primary Member
+
+```javascript
+async function createFamilyWithPrimaryMember(familyData, primaryMemberData) {
+  // Step 1: Create the family
+  const familyResponse = await fetch(
+    "https://api.courtreserve.com/api/v1/family/create",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${credentials}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(familyData),
+    }
+  );
+
+  const familyResult = await familyResponse.json();
+
+  if (!familyResult.IsSuccessStatusCode) {
+    throw new Error(familyResult.ErrorMessage);
+  }
+
+  const familyId = familyResult.Data.OrganizationMemberFamilyId;
+
+  // Step 2: Add primary member to the family
+  const memberData = {
+    ...primaryMemberData,
+    OrganizationMemberFamilyId: familyId,
+    CreateNewFamily: false,
+    FamilyRole: "Primary",
+  };
+
+  const memberResponse = await fetch(
+    "https://api.courtreserve.com/api/v1/member/create",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${credentials}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(memberData),
+    }
+  );
+
+  const memberResult = await memberResponse.json();
+
+  if (!memberResult.IsSuccessStatusCode) {
+    throw new Error(memberResult.ErrorMessage);
+  }
+
+  return {
+    familyId: familyId,
+    primaryMemberId: memberResult.Data.OrganizationMemberId,
+  };
+}
+
+// Usage
+const newFamily = await createFamilyWithPrimaryMember(
+  {
+    FamilyName: "Anderson Family",
+    FamilyNumber: "FAM005",
+    FamilyMembershipTypeId: 3,
+  },
+  {
+    FirstName: "John",
+    LastName: "Anderson",
+    Email: "john.anderson@example.com",
+    PhoneNumber: "(555) 123-4567",
+  }
+);
+```
+
+### Bulk Family Creation
+
+```javascript
+async function createMultipleFamilies(familiesData) {
+  const results = [];
+
+  for (const familyData of familiesData) {
+    try {
+      const response = await fetch(
+        "https://api.courtreserve.com/api/v1/family/create",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Basic ${credentials}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(familyData),
+        }
+      );
+
+      const result = await response.json();
+
+      if (result.IsSuccessStatusCode) {
+        results.push({
+          success: true,
+          familyName: familyData.FamilyName,
+          familyId: result.Data.OrganizationMemberFamilyId,
+        });
+      } else {
+        results.push({
+          success: false,
+          familyName: familyData.FamilyName,
+          error: result.ErrorMessage,
+        });
+      }
+
+      // Small delay to respect rate limits
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    } catch (error) {
+      results.push({
+        success: false,
+        familyName: familyData.FamilyName,
+        error: error.message,
+      });
+    }
+  }
+
+  return results;
+}
+```
+
+## Validation
+
+### Family Name Requirements
+
+- Family name is required and cannot be empty
+- Consider implementing uniqueness checks if needed for your organization
+
+```javascript
+function validateFamilyData(familyData) {
+  const errors = [];
+
+  if (!familyData.FamilyName || !familyData.FamilyName.trim()) {
+    errors.push("Family name is required");
+  }
+
+  if (familyData.FamilyName && familyData.FamilyName.length > 100) {
+    errors.push("Family name must be 100 characters or less");
+  }
+
+  return errors;
+}
+```
+
+## Related Endpoints
+
+- [Get Families](/api-reference/families/get-families) - List all families
+- [Update Family](/api-reference/families/update-family) - Modify family information
+- [Delete Family](/api-reference/families/delete-family) - Remove a family
+- [Create Member](/api-reference/members/create-member) - Add members to the family

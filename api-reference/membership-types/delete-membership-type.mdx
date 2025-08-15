@@ -1,0 +1,180 @@
+---
+title: "Delete Membership Type"
+api: "DELETE https://api.courtreserve.com/api/v1/membershiptype/delete"
+description: "Delete a membership type from your organization"
+---
+
+This endpoint allows you to permanently delete a membership type. Use with caution as this action cannot be undone.
+
+<Warning>
+  Deleting a membership type that is currently assigned to members may cause
+  issues. Consider deactivating the membership type instead of deleting it.
+</Warning>
+
+## Query Parameters
+
+<ParamField query="membershipTypeId" type="integer" required>
+  The ID of the membership type to delete
+</ParamField>
+
+## Response
+
+<ResponseField name="ErrorMessage" type="string">
+  Error message if the request failed, null on success
+</ResponseField>
+
+<ResponseField name="Data" type="string">
+  Success message confirming the deletion
+</ResponseField>
+
+<ResponseField name="IsSuccessStatusCode" type="boolean">
+  Whether the API request was successful
+</ResponseField>
+
+## Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X DELETE "https://api.courtreserve.com/api/v1/membershiptype/delete?membershipTypeId=123" \
+  -H "Authorization: Basic {credentials}"
+```
+
+```javascript JavaScript
+const membershipTypeId = 123;
+
+const response = await fetch(
+  `https://api.courtreserve.com/api/v1/membershiptype/delete?membershipTypeId=${membershipTypeId}`,
+  {
+    method: "DELETE",
+    headers: {
+      Authorization: `Basic ${credentials}`,
+    },
+  }
+);
+
+const data = await response.json();
+
+if (data.IsSuccessStatusCode) {
+  console.log("Membership type deleted:", data.Data);
+} else {
+  console.error("Error:", data.ErrorMessage);
+}
+```
+
+```python Python
+membership_type_id = 123
+
+response = requests.delete(
+    f'https://api.courtreserve.com/api/v1/membershiptype/delete?membershipTypeId={membership_type_id}',
+    headers={
+        'Authorization': f'Basic {credentials}'
+    }
+)
+
+result = response.json()
+
+if result['IsSuccessStatusCode']:
+    print("Membership type deleted:", result['Data'])
+else:
+    print("Error:", result['ErrorMessage'])
+```
+
+</CodeGroup>
+
+### Response Example
+
+```json
+{
+  "ErrorMessage": null,
+  "Data": "Membership type deleted successfully",
+  "IsSuccessStatusCode": true
+}
+```
+
+## Best Practices
+
+### Check for Dependencies First
+
+Before deleting a membership type, check if it's currently assigned to any members or families:
+
+```javascript
+// First, get all members with this membership type
+const membersResponse = await fetch(
+  "https://api.courtreserve.com/api/v1/member/get",
+  {
+    headers: { Authorization: `Basic ${credentials}` },
+  }
+);
+
+const membersData = await membersResponse.json();
+
+if (membersData.IsSuccessStatusCode) {
+  const membersWithType = membersData.Data.Members.filter(
+    (member) => member.MembershipTypeId === membershipTypeId
+  );
+
+  if (membersWithType.length > 0) {
+    console.warn(
+      `Warning: ${membersWithType.length} members are currently using this membership type`
+    );
+    // Consider reassigning members or deactivating instead of deleting
+    return;
+  }
+}
+
+// Safe to delete if no members are using it
+const deleteResponse = await deleteMembershipType(membershipTypeId);
+```
+
+### Alternative: Deactivate Instead of Delete
+
+Consider deactivating the membership type instead of deleting it:
+
+```javascript
+// Safer approach: deactivate instead of delete
+const response = await fetch(
+  "https://api.courtreserve.com/api/v1/membershiptype/update",
+  {
+    method: "PUT",
+    headers: {
+      Authorization: `Basic ${credentials}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      Id: membershipTypeId,
+      Name: "Existing Name", // Keep existing name
+      IsActive: false, // Deactivate instead of delete
+    }),
+  }
+);
+```
+
+## Error Handling
+
+Common errors when deleting membership types:
+
+- **Membership type not found**: The specified ID doesn't exist
+- **Membership type in use**: The type is currently assigned to members
+- **Permission denied**: Insufficient privileges to delete membership types
+
+```javascript
+try {
+  const response = await deleteMembershipType(123);
+  console.log("Success:", response.Data);
+} catch (error) {
+  if (error.message.includes("not found")) {
+    console.error("Membership type does not exist");
+  } else if (error.message.includes("in use")) {
+    console.error("Cannot delete: membership type is currently assigned");
+  } else {
+    console.error("Delete failed:", error.message);
+  }
+}
+```
+
+## Related Endpoints
+
+- [Get Membership Types](/api-reference/membership-types/get-membership-types) - List all membership types
+- [Create Membership Type](/api-reference/membership-types/create-membership-type) - Create a new membership type
+- [Update Membership Type](/api-reference/membership-types/update-membership-type) - Modify existing membership type
